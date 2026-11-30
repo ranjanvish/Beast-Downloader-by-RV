@@ -32,7 +32,13 @@ Beast Downloader by RV is developed and maintained by **Ranjan Vishwakarma (RV)*
 Built on modern **Electron 43**, **React 19**, **Tailwind CSS**, and **Drizzle SQLite**, Beast Downloader brings complete control over media extraction and analysis right to your desktop.
 
 <div align="center">
-  <img src="screenshots/beast-rv-all-in-one-day.png" alt="Beast Downloader by RV in day mode showing the all-in-one downloader and download queue" width="100%" />
+  <img src="screenshots/rv-desktop-home-3.1.26.png" alt="Beast Downloader desktop Home in day mode" width="100%" />
+</p>
+
+**Beast Browser Companion**
+
+<p align="center">
+  <img src="screenshots/rv-browser-companion-3.1.26.png" alt="Beast Browser Companion popup with Video, Audio and Images tabs" width="580" />
 </div>
 
 ---
