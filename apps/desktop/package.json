@@ -3,7 +3,7 @@
   "version": "3.1.26",
   "description": "Free Windows video and audio downloader with language selection and clip trimming",
   "main": "./out/main/index.js",
-  "author": "RV",
+  "author": "Ranjan Vishwakarma (RV)",
   "homepage": "https://github.com/ranjanvish/Beast-Downloader-by-RV",
   "scripts": {
     "check": "ultracite check && pnpm run check:i18n && pnpm run typecheck",

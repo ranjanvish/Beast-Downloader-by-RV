@@ -1,5 +1,8 @@
 # 🚀 Beast Downloader by RV (v3.1.26 Latest)
 
+Beast Downloader by RV is developed and maintained by **Ranjan Vishwakarma (RV)**, building on the VidBee project. RV’s v3.1.26 changes include staged MP4 publishing, download title cleanup, and exact format selection.
+
+
 <div align="center">
   <img src="apps/desktop/build/icon.png" alt="Beast Downloader by RV Logo" width="115" height="115">
   <br />
