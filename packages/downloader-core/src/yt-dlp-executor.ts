@@ -10,7 +10,10 @@
  *
  * Reference: NEX-131 issue body §A; design doc §5 / §10.
  */
+import { createHash } from 'node:crypto'
 import { existsSync, statSync } from 'node:fs'
+import { readdir, rmdir } from 'node:fs/promises'
+import path from 'node:path'
 import type {
   ClassifiedError,
   Executor,
@@ -23,7 +26,7 @@ import type {
 import { classify, virtualError } from '@vidbee/task-queue'
 import { killProcessTree } from '@vidbee/task-queue/process'
 import YTDlpWrap from 'yt-dlp-wrap-plus'
-import { createEditorVideo } from './editor-video'
+import { createEditorVideo, publishMediaFile } from './editor-video'
 import type { OneClickContainerOption } from './format-preferences'
 import type { DownloadRuntimeSettings } from './types'
 import {
@@ -304,6 +307,14 @@ export class YtDlpExecutor implements Executor {
       events.onFinish(e)
     }
 
+    const mediaOptions = ctx.input.options
+    const requestedContainer = mediaOptions?.containerFormat ?? 'mp4'
+    const stagedMp4 = !ctx.input.rawArgs?.length && !this.opts.buildArgs &&
+      (mediaOptions?.type ?? ctx.input.kind) === 'video' &&
+      (requestedContainer === 'mp4' || requestedContainer === 'auto' || mediaOptions?.editorCompatible === true)
+    const jobKey = createHash('sha256').update(ctx.taskId).digest('hex').slice(0, 20)
+    const stageName = `.beast-${jobKey}`
+
     const launch = (settingsOverride?: DownloadRuntimeSettings): ExecutorRun => {
       if (cancelRequested || settled) {
         return makeNoopRun()
@@ -311,6 +322,11 @@ export class YtDlpExecutor implements Executor {
       let args: string[]
       try {
         args = this.buildArgsFor(ctx.input, settingsOverride)
+        if (stagedMp4) {
+          const index = args.indexOf('-o') + 1
+          const template = args[index]
+          args[index] = path.join(path.dirname(template), stageName, path.basename(template))
+        }
       } catch (err) {
         const error = virtualError('unknown', String(err instanceof Error ? err.message : err))
         finishOnce({
@@ -405,16 +421,33 @@ export class YtDlpExecutor implements Executor {
         let filePath = filePathSeen ?? extractSavedFilePath(`${stdout}\n${stderr}`) ?? ''
         const options = ctx.input.options
         const editingMp4 = options?.editorCompatible === true || ((options?.type ?? ctx.input.kind) === 'video' && (options?.containerFormat ?? 'mp4') === 'mp4' && !ctx.input.rawArgs?.length)
-        if (editingMp4 && filePath) {
+        if ((editingMp4 || stagedMp4) && filePath) {
           events.onProcessing?.({ taskId: ctx.taskId, attemptId: ctx.attemptId })
           events.onStd({
             taskId: ctx.taskId,
             attemptId: ctx.attemptId,
             stream: 'stdout',
-            line: 'Preparing editing MP4 with H.264 video and AAC audio.'
+            line: 'Preparing the final MP4.'
           })
           try {
-            filePath = await createEditorVideo(filePath, ffmpegLocation, controller.signal, Number(options?.maxShortEdge) || undefined)
+            filePath = await createEditorVideo(filePath, ffmpegLocation, controller.signal, Number(options?.maxShortEdge) || undefined, options?.editorCompatible !== true)
+            if (stagedMp4) {
+              const stage = path.dirname(filePath)
+              if (path.basename(stage) !== stageName) throw new Error('Unexpected download staging path.')
+              const publish = async (name: string) => {
+                const source = path.join(stage, name)
+                const target = path.join(path.dirname(stage), `[${jobKey}] ${name}`)
+                await publishMediaFile(source, target)
+                return target
+              }
+              for (const entry of await readdir(stage, { withFileTypes: true })) {
+                if (entry.isFile() && /\.(vtt|srt|ass|lrc|jpg|jpeg|png|webp)$/i.test(entry.name)) {
+                  await publish(entry.name)
+                }
+              }
+              filePath = await publish(path.basename(filePath))
+              await rmdir(stage).catch(() => {})
+            }
           } catch (error) {
             finishOnce({
               taskId: ctx.taskId,

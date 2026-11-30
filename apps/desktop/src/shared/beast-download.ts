@@ -22,7 +22,7 @@ export function beastVideoSelector(video: VideoFormat, audio?: VideoFormat): str
   return audio.format_id
 }
 
-/** Distinct variants must not reuse a previously saved full video or differently dubbed file. */
+/** Use the source title and distinguish explicitly requested clips. */
 export function beastFilenameVariant(options: {
   type: 'video' | 'audio'
   format: string
@@ -34,24 +34,13 @@ export function beastFilenameVariant(options: {
   startTime?: string
   endTime?: string
 }): string {
-  const safe = (value: string) => value.replace(/[^a-zA-Z0-9-]/g, '-')
-  const tags = [options.type, safe(options.format)]
-  if (options.language) {
-    tags.push(safe(options.language))
+  let suffix = ''
+  if (options.clipNumber) {
+    suffix = ` - ${options.clipNumber}`
+  } else if (options.startTime || options.endTime) {
+    const start = (options.startTime || '0').replace(/:/g, '-')
+    const end = (options.endTime || 'end').replace(/:/g, '-')
+    suffix = ` - ${start} to ${end}`
   }
-  if (options.bitrate) {
-    tags.push(`${options.bitrate}k`)
-  }
-  if (options.startTime || options.endTime) {
-    tags.push(`clip-${safe(options.startTime || '0')}-${safe(options.endTime || 'end')}`)
-  }
-  const identity = JSON.stringify([options.videoId, options.audioFormat, ...tags])
-  let hash = 0xcbf29ce484222325n
-  for (let index = 0; index < identity.length; index += 1) {
-    // biome-ignore lint/suspicious/noBitwiseOperators: FNV-1a uses XOR for the filename identity.
-    hash = BigInt.asUintN(64, (hash ^ BigInt(identity.charCodeAt(index))) * 0x100000001b3n)
-  }
-  const suffix = hash.toString(16).padStart(16, '0')
-  const number = options.clipNumber ? ` - ${options.clipNumber}` : ''
-  return `%(title).8B ${suffix.slice(0, 8)}${number}.%(ext)s`
+  return `%(title,id)s${suffix}.%(ext)s`
 }

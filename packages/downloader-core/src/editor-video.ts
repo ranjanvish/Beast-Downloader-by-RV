@@ -1,6 +1,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { link, rename, stat, unlink } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { copyFile, link, rename, stat, unlink } from 'node:fs/promises'
 import path from 'node:path'
 
 import { promisify } from 'node:util'
@@ -14,12 +15,25 @@ interface Stream {
   disposition?: { attached_pic?: number }
 }
 
+/** Publish without replacing another completed file, also on volumes without hard links. */
+export async function publishMediaFile(source: string, target: string): Promise<void> {
+  try {
+    await link(source, target)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (!['EPERM', 'ENOTSUP', 'EXDEV', 'EINVAL', 'ENOSYS'].includes(code || '')) throw error
+    await copyFile(source, target, constants.COPYFILE_EXCL)
+  }
+  await unlink(source)
+}
+
 /** Preserve compatible streams and convert only where the editing preset requires it. */
 export async function createEditorVideo(
   source: string,
   ffmpegDirectory: string,
   signal: AbortSignal,
-  maxShortEdge?: number
+  maxShortEdge?: number,
+  preserveStreams = false
 ): Promise<string> {
   const parsed = path.parse(source)
   const output = path.join(parsed.dir, `${parsed.name}.editor-${randomUUID().slice(0, 8)}.mp4`)
@@ -38,14 +52,14 @@ export async function createEditorVideo(
   const compatibleVideo =
     (video.codec_name === 'h264' && ['yuv420p', 'yuvj420p', 'yuv420p10le', 'yuv422p10le'].includes(video.pix_fmt || '')) ||
     (video.codec_name === 'hevc' && ['yuv420p', 'yuv420p10le'].includes(video.pix_fmt || ''))
-  const copyVideo = !resize && compatibleVideo
+  const copyVideo = preserveStreams || (!resize && compatibleVideo)
   const audio = streams.filter((stream) => stream.codec_type === 'audio')
   const audioArgs = audio.flatMap((stream, index) =>
-    ['aac', 'mp3'].includes(stream.codec_name)
+    (preserveStreams || ['aac', 'mp3'].includes(stream.codec_name))
       ? [`-c:a:${index}`, 'copy']
       : [`-c:a:${index}`, 'aac', `-b:a:${index}`, '256k']
   )
-  const copyAudio = audio.every((stream) => ['aac', 'mp3'].includes(stream.codec_name))
+  const copyAudio = preserveStreams || audio.every((stream) => ['aac', 'mp3'].includes(stream.codec_name))
   const samePath = parsed.ext.toLowerCase() === '.mp4'
   const mp4 = String(metadata.format?.format_name).split(',').includes('mp4') &&
     String(metadata.format?.tags?.major_brand || '').trim() !== 'qt'
@@ -101,8 +115,7 @@ export async function createEditorVideo(
       return source
     }
     const finalPath = path.join(parsed.dir, parsed.name + '.mp4')
-    await link(output, finalPath)
-    await unlink(output)
+    await publishMediaFile(output, finalPath)
     await unlink(source)
     return finalPath
   } catch (error) {

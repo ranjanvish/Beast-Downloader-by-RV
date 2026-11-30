@@ -74,7 +74,7 @@ export interface BatchSnapshot {
 }
 export const emptyMixedOptions = (): MixedOptions => ({
   output: 'video',
-  maxShortEdge: 1080,
+  maxShortEdge: 0,
   videoFormat: '',
   audioTrack: '',
   audioOutput: 'mp3',
@@ -157,13 +157,13 @@ export const videoFormats = (info?: VideoInfo): VideoFormat[] =>
       const video = f.vcodec ? f.vcodec !== 'none' : /^(mp4|mkv|webm|mov|avi|mpeg|mpg|ts|m4v)$/i.test(f.ext || '')
       return video && !f.format_note?.includes('storyboard')
     })
-    .sort((a, b) => videoResolution(b) - videoResolution(a) || (b.fps || 0) - (a.fps || 0))
+    .sort((a, b) => videoResolution(b) - videoResolution(a) || (b.fps || 0) - (a.fps || 0) || (b.tbr || 0) - (a.tbr || 0))
 export const audioFormats = (info?: VideoInfo): VideoFormat[] =>
   (info?.formats || []).filter(
     (f) => f.acodec && f.acodec !== 'none' && !f.format_note?.toLowerCase().includes('storyboard')
   )
 
-export function bestVideoAt(info: VideoInfo | undefined, height = 1080): string {
+export function bestVideoAt(info: VideoInfo | undefined, height = 0): string {
   const formats = videoFormats(info)
   return (
     (height === 0
@@ -273,8 +273,12 @@ export function mixedMediaOptions(entry: MixedEntry): DownloadOptions {
   const video = videoFormats(entry.info).find((f) => f.format_id === o.videoFormat)
   const audio = audioFormats(entry.info).find((f) => f.format_id === o.audioTrack)
   const format =
-    type === 'video' && video
-      ? beastVideoSelector(video, audio)
+    type === 'video'
+      ? video
+        ? video.acodec === 'none' && audio && (!audio.vcodec || audio.vcodec === 'none')
+          ? `${video.format_id}+${audio.format_id}`
+          : beastVideoSelector(video, audio)
+        : 'bestvideo+bestaudio/best'
       : audio?.format_id || 'bestaudio/best'
   return {
     url: entry.sourceUrl,

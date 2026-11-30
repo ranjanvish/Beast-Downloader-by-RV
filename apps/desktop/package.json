@@ -1,6 +1,6 @@
 {
   "name": "beast-downloader",
-  "version": "3.1.24",
+  "version": "3.1.26",
   "description": "Free Windows video and audio downloader with language selection and clip trimming",
   "main": "./out/main/index.js",
   "author": "RV",

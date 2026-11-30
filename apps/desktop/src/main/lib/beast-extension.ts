@@ -228,8 +228,7 @@ export async function handleBeastRequest(
         audioFormat: audio?.format_id,
         language: audio?.language,
         bitrate: Number(body.bitrate),
-        startTime: String(start),
-        endTime: String(end)
+        ...(end ? { startTime: String(start), endTime: String(end) } : {})
       })
     })
     tickets.delete(String(body.ticket))

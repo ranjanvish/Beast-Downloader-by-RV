@@ -1,4 +1,4 @@
-# 🚀 Beast Downloader by RV (v3.1.24 Latest)
+# 🚀 Beast Downloader by RV (v3.1.26 Latest)
 
 <div align="center">
   <img src="apps/desktop/build/icon.png" alt="Beast Downloader by RV Logo" width="115" height="115">
@@ -24,7 +24,7 @@
 
 ## ⚡ Overview
 
-**Beast Downloader by RV (v3.1.24)** is a studio-grade media extraction, processing, and automation workstation built for video editors, AI creators, and media archivists. It combines raw multi-threaded downloading from 1000+ streaming and social platforms with on-device local AI speech recognition, loss-free video trimming, an autonomous **MCP Server & Agent Bridge**, and seamless Adobe Premiere Pro (RAVIX Studio) workflow handoffs.
+**Beast Downloader by RV (v3.1.26)** is a studio-grade media extraction, processing, and automation workstation built for video editors, AI creators, and media archivists. It combines raw multi-threaded downloading from 1000+ streaming and social platforms with on-device local AI speech recognition, loss-free video trimming, an autonomous **MCP Server & Agent Bridge**, and seamless Adobe Premiere Pro (RAVIX Studio) workflow handoffs.
 
 Built on modern **Electron 43**, **React 19**, **Tailwind CSS**, and **Drizzle SQLite**, Beast Downloader brings complete control over media extraction and analysis right to your desktop.
 
@@ -151,7 +151,7 @@ Add the following to your AI client's MCP configuration (`settings.json` / `mcp.
 Beast-Downloader-by-RV/
 ├── apps/
 │   ├── cli/              # MCP server (beast-mcp.mjs), agent bridge (beast-agent.mjs), and CLI wrapper
-│   ├── desktop/          # Electron 43 + React 19 desktop workstation (v3.1.24)
+│   ├── desktop/          # Electron 43 + React 19 desktop workstation (v3.1.26)
 │   ├── extension/        # Browser companion extension (Chrome / Brave / Edge MV3)
 │   ├── api/              # Fastify headless API server with oRPC & SSE
 │   ├── web/              # TanStack Start web interface
