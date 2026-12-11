@@ -1,4 +1,4 @@
-import type { InitOptions, i18n as I18nInstance, ThirdPartyModule } from 'i18next'
+import type { i18n as I18nInstance, InitOptions, ThirdPartyModule } from 'i18next'
 import { defaultLanguageCode, supportedLanguageCodes } from './languages'
 import { translationResources } from './resources'
 

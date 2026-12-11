@@ -1,8 +1,8 @@
 import { Slot } from '@radix-ui/react-slot'
-import { Separator } from './separator'
-import { cn } from '../../lib/cn'
 import { cva, type VariantProps } from 'class-variance-authority'
 import type * as React from 'react'
+import { cn } from '../../lib/cn'
+import { Separator } from './separator'
 
 function ItemGroup({ className, ...props }: React.ComponentProps<'div'>) {
   return (
@@ -170,13 +170,13 @@ function ItemFooter({ className, ...props }: React.ComponentProps<'div'>) {
 
 export {
   Item,
-  ItemMedia,
-  ItemContent,
   ItemActions,
-  ItemGroup,
-  ItemSeparator,
-  ItemTitle,
+  ItemContent,
   ItemDescription,
+  ItemFooter,
+  ItemGroup,
   ItemHeader,
-  ItemFooter
+  ItemMedia,
+  ItemSeparator,
+  ItemTitle
 }

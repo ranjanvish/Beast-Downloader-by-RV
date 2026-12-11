@@ -107,11 +107,11 @@ export function DownloadDialog({ onDownloadsChanged }: DownloadDialogProps) {
 					? Math.min(parsedStart, info.entryCount)
 					: parsedStart;
 			const endValue =
-				rawEnd !== undefined
-					? info.entryCount > 0
+				rawEnd === undefined
+					? undefined
+					: info.entryCount > 0
 						? Math.min(rawEnd, info.entryCount)
-						: rawEnd
-					: undefined;
+						: rawEnd;
 			return { start, end: endValue };
 		},
 		[startIndex, endIndex],
@@ -633,8 +633,6 @@ export function DownloadDialog({ onDownloadsChanged }: DownloadDialogProps) {
 		<>
 			<DownloadDialogLayout
 				activeTab={activeTab}
-				dialogSubtitle={t("download.dialogSubtitle")}
-				dialogTitle={t("download.dialogTitle")}
 				addUrlPopover={
 					<AddUrlPopover
 						cancelLabel={t("download.cancel")}
@@ -674,6 +672,8 @@ export function DownloadDialog({ onDownloadsChanged }: DownloadDialogProps) {
 						value={addUrlValue}
 					/>
 				}
+				dialogSubtitle={t("download.dialogSubtitle")}
+				dialogTitle={t("download.dialogTitle")}
 				footer={
 					<div className="flex w-full items-center justify-between gap-3">
 						<div className="flex items-center gap-3">
@@ -839,8 +839,8 @@ export function DownloadDialog({ onDownloadsChanged }: DownloadDialogProps) {
 						error={error}
 						feedbackSourceUrl={url}
 						loading={loading}
-						onStateChange={handleSingleVideoStateChange}
 						oneClickQuality={settings.oneClickQuality}
+						onStateChange={handleSingleVideoStateChange}
 						preferredAudioLanguage={settings.preferredAudioLanguage}
 						state={singleVideoState}
 						videoInfo={videoInfo}

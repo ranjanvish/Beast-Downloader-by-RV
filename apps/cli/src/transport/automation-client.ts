@@ -23,7 +23,7 @@
  *   - token within `expiresAtSlackMs` of expiry
  */
 
-import type { Task, AddTaskRequest } from '@vidbee/task-queue'
+import type { AddTaskRequest, Task } from '@vidbee/task-queue'
 
 import type { ContractClient, ListInput } from '../subcommands'
 
@@ -58,12 +58,7 @@ export class AutomationHttpError extends Error {
   readonly body: string
   readonly code: 'AUTH_FAILED' | 'API_UNREACHABLE' | 'CONTRACT_ERROR' | 'UNKNOWN'
 
-  constructor(
-    code: AutomationHttpError['code'],
-    status: number,
-    message: string,
-    body = ''
-  ) {
+  constructor(code: AutomationHttpError['code'], status: number, message: string, body = '') {
     super(message)
     this.code = code
     this.status = status
@@ -121,18 +116,16 @@ export class AutomationClient implements ContractClient {
   async ensureToken(): Promise<string> {
     if (this.skipHandshake) {
       if (!this.token) {
-        throw new AutomationHttpError(
-          'AUTH_FAILED',
-          0,
-          'skipHandshake set but no token provided'
-        )
+        throw new AutomationHttpError('AUTH_FAILED', 0, 'skipHandshake set but no token provided')
       }
       return this.token
     }
-    if (this.token && this.tokenExpiresAt !== null) {
-      if (this.tokenExpiresAt - this.clock() > this.expiresAtSlackMs) {
-        return this.token
-      }
+    if (
+      this.token &&
+      this.tokenExpiresAt !== null &&
+      this.tokenExpiresAt - this.clock() > this.expiresAtSlackMs
+    ) {
+      return this.token
     }
     const res = await this.handshake()
     return res.token
@@ -147,25 +140,24 @@ export class AutomationClient implements ContractClient {
     }>('list', input)
     return {
       items: Array.isArray(body.tasks)
-        ? body.tasks.map((t) => ('task' in (t as Record<string, unknown>) ? (t as { task: Task }).task : (t as Task)))
+        ? body.tasks.map((t) =>
+            'task' in (t as Record<string, unknown>) ? (t as { task: Task }).task : (t as Task)
+          )
         : [],
       nextCursor: body.nextCursor ?? null
     }
   }
 
   async get(id: string): Promise<Task> {
-    const body = await this.callPost<{ task: Task; projection: unknown } | Task | null>(
-      'get',
-      { id }
-    )
+    const body = await this.callPost<{ task: Task; projection: unknown } | Task | null>('get', {
+      id
+    })
     if (!body) {
-      throw new AutomationHttpError(
-        'CONTRACT_ERROR',
-        404,
-        `task ${id} not found`
-      )
+      throw new AutomationHttpError('CONTRACT_ERROR', 404, `task ${id} not found`)
     }
-    if ('task' in (body as Record<string, unknown>)) return (body as { task: Task }).task
+    if ('task' in (body as Record<string, unknown>)) {
+      return (body as { task: Task }).task
+    }
     return body as Task
   }
 
@@ -241,14 +233,20 @@ export class AutomationClient implements ContractClient {
       const headers: Record<string, string> = {
         Accept: 'application/json'
       }
-      if (this.token) headers.Authorization = `Bearer ${this.token}`
-      if (method === 'POST') headers['Content-Type'] = 'application/json'
+      if (this.token) {
+        headers.Authorization = `Bearer ${this.token}`
+      }
+      if (method === 'POST') {
+        headers['Content-Type'] = 'application/json'
+      }
       const init: RequestInit = {
         method,
         headers,
         signal: ctrl.signal
       }
-      if (method === 'POST') init.body = JSON.stringify(body ?? {})
+      if (method === 'POST') {
+        init.body = JSON.stringify(body ?? {})
+      }
       const res = await this.fetchImpl(`${this.baseUrl}${path}`, init)
       const text = await res.text()
       let json: unknown = null
@@ -268,11 +266,7 @@ export class AutomationClient implements ContractClient {
       }
     } catch (err) {
       const cause = err instanceof Error ? err.message : String(err)
-      throw new AutomationHttpError(
-        'API_UNREACHABLE',
-        0,
-        `automation request failed: ${cause}`
-      )
+      throw new AutomationHttpError('API_UNREACHABLE', 0, `automation request failed: ${cause}`)
     } finally {
       clearTimeout(timer)
     }

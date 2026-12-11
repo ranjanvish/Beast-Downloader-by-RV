@@ -11,7 +11,7 @@
 
 import { spawn } from 'node:child_process'
 
-import { isPidAlive, readDescriptor, type ResolveDescriptorOptions } from './descriptor'
+import { isPidAlive, type ResolveDescriptorOptions, readDescriptor } from './descriptor'
 
 export interface AutostartOptions {
   /** Total wall-clock budget; defaults to 10s per design. */
@@ -36,8 +36,7 @@ export type AutostartResult =
   | { kind: 'timeout'; waitedMs: number }
   | { kind: 'launch-failed'; reason: string }
 
-const defaultDelay = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms))
+const defaultDelay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /**
  * Returns immediately when the descriptor already points at a live PID;
@@ -56,12 +55,18 @@ export async function ensureDesktopReady(
 
   // First check: if we already have a fresh descriptor pointing at a live
   // pid, no autostart needed.
-  if (descriptorIsReady(opts.descriptorOptions)) return { kind: 'ready' }
+  if (descriptorIsReady(opts.descriptorOptions)) {
+    return { kind: 'ready' }
+  }
 
-  if (!enabled) return { kind: 'autostart-disabled' }
+  if (!enabled) {
+    return { kind: 'autostart-disabled' }
+  }
 
   const launchSpec = launcherForPlatform(platform)
-  if (!launchSpec) return { kind: 'unsupported-platform', platform }
+  if (!launchSpec) {
+    return { kind: 'unsupported-platform', platform }
+  }
 
   try {
     if (opts.spawnLauncher) {
@@ -83,7 +88,9 @@ export async function ensureDesktopReady(
 
   const start = clock()
   while (clock() - start < timeoutMs) {
-    if (descriptorIsReady(opts.descriptorOptions)) return { kind: 'ready' }
+    if (descriptorIsReady(opts.descriptorOptions)) {
+      return { kind: 'ready' }
+    }
     await delay(poll)
   }
   return { kind: 'timeout', waitedMs: clock() - start }
@@ -91,7 +98,9 @@ export async function ensureDesktopReady(
 
 function descriptorIsReady(descriptorOpts: ResolveDescriptorOptions | undefined): boolean {
   const r = readDescriptor(descriptorOpts ?? {})
-  if (!r.ok) return false
+  if (!r.ok) {
+    return false
+  }
   return isPidAlive(r.descriptor.pid)
 }
 

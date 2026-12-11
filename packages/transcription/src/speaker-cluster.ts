@@ -144,7 +144,11 @@ const nearestPair = (
   return { a: bestA, b: bestB, distance: best }
 }
 
-const labelsFromMembers = (n: number, members: readonly number[][], active: readonly number[]): number[] => {
+const labelsFromMembers = (
+  n: number,
+  members: readonly number[][],
+  active: readonly number[]
+): number[] => {
   const labels = Array.from({ length: n }, () => 0)
   active.forEach((clusterId, label) => {
     for (const index of members[clusterId] ?? []) {

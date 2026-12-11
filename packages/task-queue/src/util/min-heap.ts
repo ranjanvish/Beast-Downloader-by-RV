@@ -8,7 +8,10 @@
  */
 export class MinHeap<T> {
   private readonly data: T[] = []
-  constructor(private readonly cmp: (a: T, b: T) => number) {}
+  private readonly cmp: (a: T, b: T) => number
+  constructor(cmp: (a: T, b: T) => number) {
+    this.cmp = cmp
+  }
 
   size(): number {
     return this.data.length
@@ -24,9 +27,12 @@ export class MinHeap<T> {
   }
 
   pop(): T | undefined {
-    if (this.data.length === 0) return undefined
-    const top = this.data[0]!
-    const last = this.data.pop()!
+    if (this.data.length === 0) {
+      return undefined
+    }
+    const top = this.data[0]
+    // The non-empty checks above guarantee a popped element, including T = undefined.
+    const last = this.data.pop() as T
     if (this.data.length > 0) {
       this.data[0] = last
       this.siftDown(0)
@@ -40,9 +46,12 @@ export class MinHeap<T> {
    */
   remove(pred: (item: T) => boolean): T | undefined {
     const idx = this.data.findIndex(pred)
-    if (idx < 0) return undefined
+    if (idx < 0) {
+      return undefined
+    }
     const removed = this.data[idx]
-    const last = this.data.pop()!
+    // The non-empty checks above guarantee a popped element, including T = undefined.
+    const last = this.data.pop() as T
     if (idx < this.data.length) {
       this.data[idx] = last
       this.siftDown(idx)
@@ -55,12 +64,22 @@ export class MinHeap<T> {
     return this.data
   }
 
+  private itemAt(index: number): T {
+    if (index < 0 || index >= this.data.length) {
+      throw new RangeError('Heap index out of bounds')
+    }
+    // The bounds check guarantees an element, including when T itself allows undefined.
+    return this.data[index] as T
+  }
+
   private siftUp(idx: number): void {
     let i = idx
     while (i > 0) {
-      const parent = (i - 1) >> 1
-      if (this.cmp(this.data[i]!, this.data[parent]!) >= 0) return
-      ;[this.data[i], this.data[parent]] = [this.data[parent]!, this.data[i]!]
+      const parent = Math.floor((i - 1) / 2)
+      if (this.cmp(this.itemAt(i), this.itemAt(parent)) >= 0) {
+        return
+      }
+      ;[this.data[i], this.data[parent]] = [this.itemAt(parent), this.itemAt(i)]
       i = parent
     }
   }
@@ -72,13 +91,16 @@ export class MinHeap<T> {
       const l = i * 2 + 1
       const r = i * 2 + 2
       let smallest = i
-      if (l < n && this.cmp(this.data[l]!, this.data[smallest]!) < 0) smallest = l
-      if (r < n && this.cmp(this.data[r]!, this.data[smallest]!) < 0) smallest = r
-      if (smallest === i) return
-      ;[this.data[i], this.data[smallest]] = [
-        this.data[smallest]!,
-        this.data[i]!
-      ]
+      if (l < n && this.cmp(this.itemAt(l), this.itemAt(smallest)) < 0) {
+        smallest = l
+      }
+      if (r < n && this.cmp(this.itemAt(r), this.itemAt(smallest)) < 0) {
+        smallest = r
+      }
+      if (smallest === i) {
+        return
+      }
+      ;[this.data[i], this.data[smallest]] = [this.itemAt(smallest), this.itemAt(i)]
       i = smallest
     }
   }

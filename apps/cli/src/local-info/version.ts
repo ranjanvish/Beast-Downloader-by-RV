@@ -38,8 +38,7 @@ export function readCliVersion(
         return {
           cli: pkg.version,
           contract: pkg.version,
-          changelog:
-            'https://github.com/nexmoe/vidbee/blob/main/apps/cli/CHANGELOG.md'
+          changelog: 'https://github.com/nexmoe/vidbee/blob/main/apps/cli/CHANGELOG.md'
         }
       }
     } catch {
@@ -49,8 +48,7 @@ export function readCliVersion(
   return {
     cli: FALLBACK_VERSION,
     contract: FALLBACK_VERSION,
-    changelog:
-      'https://github.com/nexmoe/vidbee/blob/main/apps/cli/CHANGELOG.md'
+    changelog: 'https://github.com/nexmoe/vidbee/blob/main/apps/cli/CHANGELOG.md'
   }
 }
 

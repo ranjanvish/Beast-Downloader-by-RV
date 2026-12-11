@@ -197,7 +197,7 @@ export function About() {
 
   const handleCopyShareLink = async () => {
     try {
-      await navigator.clipboard.writeText(shareTargetUrl)
+      await ipcServices.app.copyLink(shareTargetUrl)
       toast.success(t('notifications.urlCopied'))
     } catch (error) {
       logger.error('Failed to copy share link:', error)

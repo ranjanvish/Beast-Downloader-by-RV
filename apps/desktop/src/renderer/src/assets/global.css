@@ -291,30 +291,30 @@ div[data-streamdown="table-wrapper"] > :has(> table) {
   --sidebar-border: #e5eae7;
 }
 .dark {
-  --background: #101b16;
-  --foreground: #edf4ef;
-  --card: #18281f;
-  --card-foreground: #edf4ef;
-  --popover: #1d3025;
-  --popover-foreground: #edf4ef;
+  --background: #090909;
+  --foreground: #f2f2f2;
+  --card: #141414;
+  --card-foreground: #f2f2f2;
+  --popover: #1b1b1b;
+  --popover-foreground: #f2f2f2;
   --primary: #7bc199;
   --primary-foreground: #102b1e;
-  --secondary: #223a2c;
-  --secondary-foreground: #ddebdd;
-  --muted: #23362b;
-  --muted-foreground: #a4b8ab;
-  --accent: #264332;
-  --accent-foreground: #ddebdd;
-  --border: #324b3c;
-  --input: #15251c;
+  --secondary: #242424;
+  --secondary-foreground: #eeeeee;
+  --muted: #202020;
+  --muted-foreground: #aaaaaa;
+  --accent: #292929;
+  --accent-foreground: #eeeeee;
+  --border: #363636;
+  --input: #111111;
   --ring: #7bc199;
   --destructive: #ff8585;
-  --sidebar: #132219;
-  --sidebar-foreground: #ddebdd;
+  --sidebar: #0d0d0d;
+  --sidebar-foreground: #eeeeee;
   --sidebar-primary: #7bc199;
-  --sidebar-accent: #264332;
-  --sidebar-accent-foreground: #ddebdd;
-  --sidebar-border: #324b3c;
+  --sidebar-accent: #292929;
+  --sidebar-accent-foreground: #eeeeee;
+  --sidebar-border: #363636;
 }
 .beast-hero {
   background: linear-gradient(
@@ -353,4 +353,11 @@ div[data-streamdown="table-wrapper"] > :has(> table) {
 .beast-field::placeholder {
   color: var(--muted-foreground);
   opacity: 1;
+}
+
+.dark .beast-hero {
+  background: linear-gradient(110deg, #171717, #090909 70%);
+}
+.dark aside {
+  background: #0d0d0d;
 }

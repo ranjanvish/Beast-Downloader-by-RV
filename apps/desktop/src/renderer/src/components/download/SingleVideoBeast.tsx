@@ -73,8 +73,7 @@ export function SingleVideoDownload({
   useEffect(() => {
     const update: Partial<SingleVideoState> = {}
     if (videos.length && !videos.some((f) => f.format_id === state.selectedVideoFormat)) {
-      update.selectedVideoFormat =
-        bestVideoAt(videoInfo ?? undefined)
+      update.selectedVideoFormat = bestVideoAt(videoInfo ?? undefined)
     }
     if (audios.length && !audios.some((f) => f.format_id === state.selectedAudioFormat)) {
       update.selectedAudioFormat =
@@ -83,7 +82,14 @@ export function SingleVideoDownload({
     if (Object.keys(update).length) {
       onStateChange(update)
     }
-  }, [videoInfo, videos, audios, state.selectedVideoFormat, state.selectedAudioFormat, onStateChange])
+  }, [
+    videoInfo,
+    videos,
+    audios,
+    state.selectedVideoFormat,
+    state.selectedAudioFormat,
+    onStateChange
+  ])
 
   if (loading) {
     return (

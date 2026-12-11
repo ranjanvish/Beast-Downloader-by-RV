@@ -170,8 +170,7 @@ export const refineCaptionLanguage = (language: string | null, text: string): st
   return captionLanguageForMatch(language)
 }
 
-const TIMESTAMP =
-  /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/g
+const TIMESTAMP = /(?:(\d{1,2}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/g
 const VTT_ARROW = /-->/
 const CUE_SETTINGS = /\s+(?:align|line|position|size|vertical):[^\s]+/gi
 const MARKUP = /<[^>]+>|\{[^}]+\}/g
@@ -199,7 +198,11 @@ export const isTextSubtitleCodec = (codecName: string | null | undefined): boole
     return true
   }
   const codec = codecName.toLowerCase()
-  return !codec.includes('pgs') && !codec.includes('dvd_subtitle') && !codec.includes('dvb_subtitle')
+  return !(
+    codec.includes('pgs') ||
+    codec.includes('dvd_subtitle') ||
+    codec.includes('dvb_subtitle')
+  )
 }
 
 /**
@@ -307,7 +310,7 @@ export const parseCaptionCues = (text: string): CaptionCue[] => {
     if (lines.length === 0) {
       continue
     }
-    let stampIndex = lines.findIndex((line) => VTT_ARROW.test(line))
+    const stampIndex = lines.findIndex((line) => VTT_ARROW.test(line))
     if (stampIndex < 0) {
       continue
     }
@@ -460,9 +463,7 @@ export const findSidecarCaptionTracks = (sourceFilePath: string): CaptionTrack[]
         path,
         text
       })
-    } catch {
-      continue
-    }
+    } catch {}
   }
   return tracks
 }
@@ -508,10 +509,7 @@ export const preferredCaptionLanguages = (language: string): string[] => {
  * @param language Track language tag.
  * @param preferred Preferred tags, highest first.
  */
-export const captionLanguageScore = (
-  language: string | null,
-  preferred: string[]
-): number => {
+export const captionLanguageScore = (language: string | null, preferred: string[]): number => {
   const withAiPenalty = (score: number): number =>
     isPlatformAiCaptionTag(language) ? score - 40 : score
   if (!language) {

@@ -1811,7 +1811,30 @@
     "apply": "Terapkan ke pilihan",
     "empty": "Tambahkan beberapa tautan atau banyak tautan campuran. Pilihan dan hasil disimpan otomatis.",
     "tagline": "Gambar, audio, dan video. Satu antrean. Pengaturan Anda.",
-    "library": "Pustaka video dan audio sebelumnya"
+    "library": "Pustaka video dan audio sebelumnya",
+    "clipboardFetch": "Ambil dari papan klip",
+    "pasteHint": "Ctrl+V untuk menempel dan mengambil tautan",
+    "clipboardEmpty": "Papan klip kosong. Salin tautan media terlebih dahulu.",
+    "clipboardDenied": "Akses papan klip gagal. Tempel dengan Ctrl+V di kotak tautan.",
+    "premiereEncoding": "Pengodean Premiere",
+    "encodingHint": "Aktif: video H.264 MP4 dan audio MP3. Nonaktif: pertahankan pengodean sumber.",
+    "queueSettings": "Pengaturan antrean",
+    "concurrentHelp": "Jumlah unduhan bersamaan. Kurangi jika koneksi atau komputer melambat.",
+    "simultaneousDownloads": "Unduhan bersamaan",
+    "bulkShort": "Pengaturan massal",
+    "quickAudio": "Bahasa audio / sulih suara",
+    "noAudioSource": "Tidak ada trek audio yang dicantumkan",
+    "removeHint": "Hapus dari daftar dan hentikan pekerjaan aktif. Berkas tersimpan tetap ada.",
+    "clearHint": "Hapus baris selesai dan dibatalkan. Berkas tersimpan tetap ada.",
+    "compact": {
+      "cancelSelected": "Hentikan pilihan"
+    },
+    "refresh": "Segarkan",
+    "refreshHint": "Ambil metadata, durasi, dan format tersedia yang terbaru",
+    "relinkHint": "Hentikan pekerjaan aktif dan kembalikan tautan sumber ke kotak masukan",
+    "copyLink": "Salin tautan",
+    "linkCopied": "Disalin",
+    "copyFailed": "Gagal menyalin"
   },
   "workspace": {
     "trim": "Rentang potong",
@@ -1846,5 +1869,22 @@
     "empty": "Belum ada unduhan dalam kategori ini.",
     "previous": "Sebelumnya",
     "next": "Berikutnya"
+  },
+  "previewEditor": {
+    "shortcuts": "Spasi: putar/jeda · ←/→: 5 detik · Shift + ←/→: 10 detik · ↑/↓: volume · M: bisukan",
+    "playSelection": "Putar rentang terpilih",
+    "markStart": "Atur awal di sini",
+    "markEnd": "Atur akhir di sini",
+    "speed": "Kecepatan",
+    "seek": "Posisi video",
+    "quality": "Kualitas pemutaran",
+    "downloadOnly": "Hanya unduh",
+    "fullscreen": "Layar penuh",
+    "frameUnavailable": "Pratinjau tidak tersedia"
+  },
+  "mediaSizes": {
+    "checking": "Memeriksa ukuran…",
+    "unknownSource": "Server tidak memberikan ukuran dalam byte",
+    "duringDownload": "Ukuran ditentukan saat mengunduh"
   }
 }

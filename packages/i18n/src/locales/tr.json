@@ -1811,7 +1811,30 @@
     "apply": "Seçilenlere uygula",
     "empty": "Birkaç bağlantı veya büyük bir karma grup ekleyin. Seçimleriniz ve sonuçlar otomatik kaydedilir.",
     "tagline": "Görseller, ses ve video. Tek kuyruk. Sizin ayarlarınız.",
-    "library": "Önceki video ve ses kitaplığı"
+    "library": "Önceki video ve ses kitaplığı",
+    "clipboardFetch": "Panodan getir",
+    "pasteHint": "Bağlantıları yapıştırıp getirmek için Ctrl+V",
+    "clipboardEmpty": "Pano boş. Önce bir medya bağlantısı kopyalayın.",
+    "clipboardDenied": "Panoya erişilemedi. Bağlantı kutusuna Ctrl+V ile yapıştırın.",
+    "premiereEncoding": "Premiere kodlaması",
+    "encodingHint": "Açık: video H.264 MP4, ses MP3 olarak kaydedilir. Kapalı: kaynak kodlaması korunur.",
+    "queueSettings": "Kuyruk ayarları",
+    "concurrentHelp": "Eşzamanlı indirme sayısı. Bağlantı veya bilgisayar yavaşlarsa azaltın.",
+    "simultaneousDownloads": "Eşzamanlı indirmeler",
+    "bulkShort": "Toplu ayarlar",
+    "quickAudio": "Ses dili / dublaj",
+    "noAudioSource": "Belirtilen ses parçası yok",
+    "removeHint": "Listeden kaldır ve etkin işi durdur. Kaydedilen dosyalar diskte kalır.",
+    "clearHint": "Tamamlanan ve iptal edilen satırları kaldır. Kaydedilen dosyalar diskte kalır.",
+    "compact": {
+      "cancelSelected": "Seçilenleri durdur"
+    },
+    "refresh": "Yenile",
+    "refreshHint": "Bu öğenin güncel meta verilerini, süresini ve kullanılabilir biçimlerini getir",
+    "relinkHint": "Etkin işi durdur ve kaynak bağlantısını giriş kutusuna geri koy",
+    "copyLink": "Bağlantıyı kopyala",
+    "linkCopied": "Kopyalandı",
+    "copyFailed": "Kopyalanamadı"
   },
   "workspace": {
     "trim": "Kırpma aralığı",
@@ -1846,5 +1869,22 @@
     "empty": "Bu kategoride henüz indirme yok.",
     "previous": "Önceki",
     "next": "Sonraki"
+  },
+  "previewEditor": {
+    "shortcuts": "Boşluk: oynat/duraklat · ←/→: 5 saniye · Shift + ←/→: 10 saniye · ↑/↓: ses · M: sessiz",
+    "playSelection": "Seçili aralığı oynat",
+    "markStart": "Başlangıcı buraya ayarla",
+    "markEnd": "Bitişi buraya ayarla",
+    "speed": "Hız",
+    "seek": "Video konumu",
+    "quality": "Oynatma kalitesi",
+    "downloadOnly": "Yalnızca indirme",
+    "fullscreen": "Tam ekran",
+    "frameUnavailable": "Önizleme kullanılamıyor"
+  },
+  "mediaSizes": {
+    "checking": "Boyut kontrol ediliyor…",
+    "unknownSource": "Sunucu bayt boyutunu sağlamadı",
+    "duringDownload": "Boyut indirme sırasında belirlenir"
   }
 }

@@ -120,9 +120,10 @@ export class EventBus {
       this.listeners.set(key, set)
     }
     set.add(listener)
+    const subscribed = set
     return () => {
-      set!.delete(listener)
-      if (set!.size === 0) {
+      subscribed.delete(listener)
+      if (subscribed.size === 0) {
         this.listeners.delete(key)
       }
     }

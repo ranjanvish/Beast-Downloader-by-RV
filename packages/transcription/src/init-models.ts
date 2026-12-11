@@ -11,7 +11,7 @@ export interface MinimalModelFillOptions {
   onReady?: () => void
 }
 
-const DEFAULT_DELAYS = [0, 5_000, 15_000, 45_000, 120_000, 600_000] as const
+const DEFAULT_DELAYS = [0, 5000, 15_000, 45_000, 120_000, 600_000] as const
 
 /**
  * Silently ensure VAD + speaker + Whisper tiny are on disk. Failures retry

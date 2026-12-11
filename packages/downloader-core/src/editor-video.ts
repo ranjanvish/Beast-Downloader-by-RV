@@ -21,7 +21,9 @@ export async function publishMediaFile(source: string, target: string): Promise<
     await link(source, target)
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code
-    if (!['EPERM', 'ENOTSUP', 'EXDEV', 'EINVAL', 'ENOSYS'].includes(code || '')) throw error
+    if (!['EPERM', 'ENOTSUP', 'EXDEV', 'EINVAL', 'ENOSYS'].includes(code || '')) {
+      throw error
+    }
     await copyFile(source, target, constants.COPYFILE_EXCL)
   }
   await unlink(source)
@@ -39,31 +41,47 @@ export async function createEditorVideo(
   const output = path.join(parsed.dir, `${parsed.name}.editor-${randomUUID().slice(0, 8)}.mp4`)
   const binary = path.join(ffmpegDirectory, process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg')
   const probe = path.join(ffmpegDirectory, process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe')
-  const { stdout } = await promisify(execFile)(probe, ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', source], { signal, windowsHide: true })
+  const { stdout } = await promisify(execFile)(
+    probe,
+    ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', source],
+    { signal, windowsHide: true }
+  )
   const metadata = JSON.parse(stdout)
   const streams = metadata.streams as Stream[]
-  const video = streams.find((stream) => stream.codec_type === 'video' && !stream.disposition?.attached_pic)
-  if (!video) throw new Error('No video track found.')
-  const limit = Number.isInteger(maxShortEdge) && Number(maxShortEdge) >= 2 ? Number(maxShortEdge) : 0
+  const video = streams.find(
+    (stream) => stream.codec_type === 'video' && !stream.disposition?.attached_pic
+  )
+  if (!video) {
+    throw new Error('No video track found.')
+  }
+  const limit =
+    Number.isInteger(maxShortEdge) && Number(maxShortEdge) >= 2 ? Number(maxShortEdge) : 0
   const resize = limit > 0 && Math.min(video.width || 0, video.height || 0) > limit
   const filter = resize
-    ? (Number(video.width) <= Number(video.height) ? `scale=${limit}:-2` : `scale=-2:${limit}`)
+    ? Number(video.width) <= Number(video.height)
+      ? `scale=${limit}:-2`
+      : `scale=-2:${limit}`
     : 'pad=ceil(iw/2)*2:ceil(ih/2)*2'
   const compatibleVideo =
-    (video.codec_name === 'h264' && ['yuv420p', 'yuvj420p', 'yuv420p10le', 'yuv422p10le'].includes(video.pix_fmt || '')) ||
+    (video.codec_name === 'h264' &&
+      ['yuv420p', 'yuvj420p', 'yuv420p10le', 'yuv422p10le'].includes(video.pix_fmt || '')) ||
     (video.codec_name === 'hevc' && ['yuv420p', 'yuv420p10le'].includes(video.pix_fmt || ''))
   const copyVideo = preserveStreams || (!resize && compatibleVideo)
   const audio = streams.filter((stream) => stream.codec_type === 'audio')
   const audioArgs = audio.flatMap((stream, index) =>
-    (preserveStreams || ['aac', 'mp3'].includes(stream.codec_name))
+    preserveStreams || ['aac', 'mp3'].includes(stream.codec_name)
       ? [`-c:a:${index}`, 'copy']
       : [`-c:a:${index}`, 'aac', `-b:a:${index}`, '256k']
   )
-  const copyAudio = preserveStreams || audio.every((stream) => ['aac', 'mp3'].includes(stream.codec_name))
+  const copyAudio =
+    preserveStreams || audio.every((stream) => ['aac', 'mp3'].includes(stream.codec_name))
   const samePath = parsed.ext.toLowerCase() === '.mp4'
-  const mp4 = String(metadata.format?.format_name).split(',').includes('mp4') &&
+  const mp4 =
+    String(metadata.format?.format_name).split(',').includes('mp4') &&
     String(metadata.format?.tags?.major_brand || '').trim() !== 'qt'
-  if (samePath && mp4 && copyVideo && copyAudio) return source
+  if (samePath && mp4 && copyVideo && copyAudio) {
+    return source
+  }
   try {
     await new Promise<void>((resolve, reject) => {
       const child = spawn(
@@ -84,10 +102,20 @@ export async function createEditorVideo(
           '0:a?',
           '-map_metadata',
           '0',
-          ...(copyVideo ? ['-c:v', 'copy'] : [
-            '-vf', filter, '-c:v', 'libx264',
-            '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p'
-          ]),
+          ...(copyVideo
+            ? ['-c:v', 'copy']
+            : [
+                '-vf',
+                filter,
+                '-c:v',
+                'libx264',
+                '-preset',
+                'medium',
+                '-crf',
+                '17',
+                '-pix_fmt',
+                'yuv420p'
+              ]),
           ...audioArgs,
           '-movflags',
           '+faststart',
@@ -114,7 +142,7 @@ export async function createEditorVideo(
       await rename(output, source)
       return source
     }
-    const finalPath = path.join(parsed.dir, parsed.name + '.mp4')
+    const finalPath = path.join(parsed.dir, `${parsed.name}.mp4`)
     await publishMediaFile(output, finalPath)
     await unlink(source)
     return finalPath

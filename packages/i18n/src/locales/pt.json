@@ -1811,7 +1811,30 @@
     "apply": "Aplicar aos selecionados",
     "empty": "Adicione alguns links ou um grande lote misto. Suas escolhas e resultados são salvos automaticamente.",
     "tagline": "Imagens, áudio e vídeo. Uma fila. Seus ajustes.",
-    "library": "Biblioteca anterior de vídeo e áudio"
+    "library": "Biblioteca anterior de vídeo e áudio",
+    "clipboardFetch": "Obter da área de transferência",
+    "pasteHint": "Ctrl+V para colar e obter links",
+    "clipboardEmpty": "A área de transferência está vazia. Copie primeiro um link de mídia.",
+    "clipboardDenied": "Falha ao acessar a área de transferência. Cole com Ctrl+V no campo de links.",
+    "premiereEncoding": "Codificação para Premiere",
+    "encodingHint": "Ativada: vídeo H.264 MP4 e áudio MP3. Desativada: mantém a codificação original.",
+    "queueSettings": "Configurações da fila",
+    "concurrentHelp": "Número de downloads simultâneos. Reduza se a conexão ou o computador ficarem lentos.",
+    "simultaneousDownloads": "Downloads simultâneos",
+    "bulkShort": "Configurações em lote",
+    "quickAudio": "Idioma do áudio / dublagem",
+    "noAudioSource": "Nenhuma faixa de áudio informada",
+    "removeHint": "Remover da lista e parar o trabalho ativo. Os arquivos salvos são mantidos.",
+    "clearHint": "Remover linhas concluídas e canceladas. Os arquivos salvos são mantidos.",
+    "compact": {
+      "cancelSelected": "Parar selecionados"
+    },
+    "refresh": "Atualizar",
+    "refreshHint": "Obter metadados, duração e formatos disponíveis atualizados",
+    "relinkHint": "Parar o trabalho ativo e devolver o link de origem ao campo de entrada",
+    "copyLink": "Copiar link",
+    "linkCopied": "Copiado",
+    "copyFailed": "Falha ao copiar"
   },
   "workspace": {
     "trim": "Intervalo de corte",
@@ -1846,5 +1869,22 @@
     "empty": "Ainda não há transferências nesta categoria.",
     "previous": "Anterior",
     "next": "Seguinte"
+  },
+  "previewEditor": {
+    "shortcuts": "Espaço: reproduzir/pausar · ←/→: 5 segundos · Shift + ←/→: 10 segundos · ↑/↓: volume · M: silenciar",
+    "playSelection": "Reproduzir seleção",
+    "markStart": "Definir início aqui",
+    "markEnd": "Definir fim aqui",
+    "speed": "Velocidade",
+    "seek": "Posição do vídeo",
+    "quality": "Qualidade de reprodução",
+    "downloadOnly": "Somente download",
+    "fullscreen": "Tela cheia",
+    "frameUnavailable": "Prévia indisponível"
+  },
+  "mediaSizes": {
+    "checking": "Verificando tamanho…",
+    "unknownSource": "O servidor não forneceu o tamanho em bytes",
+    "duringDownload": "Tamanho determinado durante o download"
   }
 }

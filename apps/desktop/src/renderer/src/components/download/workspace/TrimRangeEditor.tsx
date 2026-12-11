@@ -1,18 +1,25 @@
 import {
+  audioFormats,
   formatClipTime,
   type MixedEntry,
   type MixedOptions,
-  parseClipTime
+  parseClipTime,
+  videoFormats
 } from '@shared/mixed-download'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { bytesLabel, trackBytes } from './mediaSize'
 
 /** Both editing methods submit the same atomic range to the existing queue validator. */
 export function TrimRangeEditor({
   entry,
-  commit
+  commit,
+  onPreviewTime,
+  layout
 }: {
   entry: MixedEntry
+  layout?: (durationLabel: string, editor: ReactNode) => ReactNode
+  onPreviewTime?: (seconds: number) => void
   commit: (patch: Partial<MixedOptions>) => Promise<boolean>
 }) {
   const { t } = useTranslation()
@@ -23,6 +30,7 @@ export function TrimRangeEditor({
   useEffect(() => {
     setStart(entry.options.start)
     setEnd(entry.options.end)
+    setError(false)
   }, [entry.options.start, entry.options.end])
   const from = start ? parseClipTime(start) : 0
   const to = end ? parseClipTime(end) : duration
@@ -31,6 +39,29 @@ export function TrimRangeEditor({
     from >= 0 &&
     (!end || (Number.isFinite(to) && to > from)) &&
     (!duration || (from < duration && to <= duration))
+  const video = videoFormats(entry.info).find((f) => f.format_id === entry.options.videoFormat)
+  const audio = audioFormats(entry.info).find((f) => f.format_id === entry.options.audioTrack)
+  const audioOnly = entry.options.output === 'audio'
+  const videoBytes = trackBytes(video, duration)
+  const audioBytes = trackBytes(audio, duration)
+  const sourceBytes =
+    video?.acodec === 'none' ? (videoBytes && audioBytes ? videoBytes + audioBytes : 0) : videoBytes
+  const startMs = Math.round(from * 1000)
+  const endMs = Math.round(to * 1000)
+  const maxMs = Math.floor(duration * 1000 + 1e-7)
+  const seconds = (endMs - startMs) / 1000
+  const durationLabel = valid && seconds > 0 ? formatClipTime(seconds) : '—'
+  const estimate = audioOnly
+    ? entry.options.audioOutput === 'original'
+      ? duration
+        ? (audioBytes * seconds) / duration
+        : 0
+      : ['wav', 'flac'].includes(entry.options.audioOutput)
+        ? 0
+        : entry.options.audioBitrate * 125 * seconds
+    : duration
+      ? (sourceBytes * seconds) / duration
+      : 0
   const save = async () => {
     if (!valid) {
       setStart(entry.options.start)
@@ -45,7 +76,7 @@ export function TrimRangeEditor({
     }
     setError(!saved)
   }
-  return (
+  const editor = (
     <div className="beast-trim sm:col-span-2 lg:col-span-3" data-ui="trim-editor">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="font-semibold text-sm">{t('workspace.trim')}</h4>
@@ -55,6 +86,13 @@ export function TrimRangeEditor({
             : t('workspace.fullLength')}
         </span>
       </div>
+      {valid && entry.options.output !== 'image' && (
+        <small>
+          {estimate > 0
+            ? `Estimated clip size · ${bytesLabel(estimate, true)}`
+            : 'Clip size available after export'}
+        </small>
+      )}
       <div className="mt-3 grid gap-4 sm:grid-cols-2">
         <label className="space-y-2 text-xs">
           {t('workspace.start')}
@@ -75,22 +113,28 @@ export function TrimRangeEditor({
             placeholder="00:00:00.000"
             value={start}
           />
-          {duration > 0 && (
+          {maxMs > 0 && (
             <input
               aria-label="Trim start slider"
+              aria-valuetext={formatClipTime(Number.isFinite(from) ? from : 0)}
               className="beast-range"
-              max={duration}
+              max={maxMs}
               min={0}
               onChange={(e) => {
-                const value = Math.min(Number(e.target.value), Math.max(0, to - 0.01))
+                const value =
+                  Math.min(
+                    Number(e.target.value),
+                    Math.max(0, (Number.isFinite(endMs) ? Math.min(maxMs, endMs) : maxMs) - 1)
+                  ) / 1000
                 setStart(formatClipTime(value))
+                onPreviewTime?.(value)
                 setError(false)
               }}
               onKeyUp={() => void save()}
               onPointerUp={() => void save()}
-              step={0.01}
+              step={1}
               type="range"
-              value={Number.isFinite(from) ? from : 0}
+              value={Number.isFinite(startMs) ? startMs : 0}
             />
           )}
         </label>
@@ -113,22 +157,28 @@ export function TrimRangeEditor({
             placeholder={t('workspace.fullLength')}
             value={end}
           />
-          {duration > 0 && (
+          {maxMs > 0 && (
             <input
               aria-label="Trim end slider"
+              aria-valuetext={formatClipTime(Number.isFinite(to) ? to : duration)}
               className="beast-range"
-              max={duration}
+              max={maxMs}
               min={0}
               onChange={(e) => {
-                const value = Math.max(Number(e.target.value), Math.min(duration, from + 0.01))
+                const value =
+                  Math.max(
+                    Number(e.target.value),
+                    Math.min(maxMs, (Number.isFinite(startMs) ? startMs : 0) + 1)
+                  ) / 1000
                 setEnd(formatClipTime(value))
+                onPreviewTime?.(value)
                 setError(false)
               }}
               onKeyUp={() => void save()}
               onPointerUp={() => void save()}
-              step={0.01}
+              step={1}
               type="range"
-              value={Number.isFinite(to) ? to : duration}
+              value={Number.isFinite(endMs) ? Math.min(maxMs, endMs) : maxMs}
             />
           )}
         </label>
@@ -170,4 +220,5 @@ export function TrimRangeEditor({
       </div>
     </div>
   )
+  return layout ? layout(durationLabel, editor) : editor
 }

@@ -1,7 +1,7 @@
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
-import { cn } from '../../lib/cn'
 import { CircleIcon } from 'lucide-react'
 import type * as React from 'react'
+import { cn } from '../../lib/cn'
 
 function RadioGroup({
   className,

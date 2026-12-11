@@ -29,6 +29,7 @@ export interface VideoFormat {
   format_note?: string
   video_ext?: string
   audio_ext?: string
+  abr?: number
   tbr?: number
   quality?: number
   protocol?: string // http, https, m3u8, m3u8_native, etc.
@@ -192,6 +193,8 @@ export interface DownloadOptions {
   audioBitrate?: number
   maxShortEdge?: number
   editorCompatible?: boolean
+  premiereEncoding?: boolean
+  mergeAsMp4?: boolean
   embedAudioCover?: boolean
   embedVideoCover?: boolean
   audioFormatIds?: string[]

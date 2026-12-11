@@ -41,9 +41,15 @@ function sourceHash() {
     .map((item) => path.join(desktop, item))
     .concat(
       path.join(root, 'packages'),
-      ...['agent-bridge.mjs', 'beast-mcp.mjs', 'beast-agent.mjs', 'beast.cmd', 'BEAST-MCP.md', 'BEAST-AGENT.md'].map((item) =>
-        path.join(root, 'apps/cli', item)
-      ),
+      ...[
+        'beast-native.cjs',
+        'agent-bridge.mjs',
+        'beast-mcp.mjs',
+        'beast-agent.mjs',
+        'beast.cmd',
+        'BEAST-MCP.md',
+        'BEAST-AGENT.md'
+      ].map((item) => path.join(root, 'apps/cli', item)),
       ...['entrypoints', 'lib', 'public', 'wxt.config.ts'].map((item) =>
         path.join(root, 'apps/extension', item)
       )
@@ -138,7 +144,14 @@ async function buildUpdateUnlocked(asar, previous) {
     fs.writeFileSync(companionManifest, JSON.stringify(companion, null, 2))
     const agentDirectory = path.join(stage, 'beast-agent')
     fs.mkdirSync(agentDirectory)
-    for (const name of ['agent-bridge.mjs', 'beast-mcp.mjs', 'beast-agent.mjs', 'BEAST-MCP.md', 'BEAST-AGENT.md']) {
+    for (const name of [
+      'beast-native.cjs',
+      'agent-bridge.mjs',
+      'beast-mcp.mjs',
+      'beast-agent.mjs',
+      'BEAST-MCP.md',
+      'BEAST-AGENT.md'
+    ]) {
       fs.copyFileSync(path.join(root, 'apps/cli', name), path.join(agentDirectory, name))
     }
     const baseHeader = asar.getRawHeader(base).header

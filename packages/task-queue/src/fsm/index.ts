@@ -40,9 +40,7 @@ export class IllegalTransitionError extends Error {
   readonly to: TaskStatus
   readonly reason: string | undefined
   constructor(from: TaskStatus, to: TaskStatus, reason?: string) {
-    super(
-      `IllegalTransition: ${from} -> ${to}${reason ? ` (${reason})` : ''}`
-    )
+    super(`IllegalTransition: ${from} -> ${to}${reason ? ` (${reason})` : ''}`)
     this.name = 'IllegalTransitionError'
     this.from = from
     this.to = to
@@ -90,11 +88,7 @@ export function isLegalTransition(from: TaskStatus, to: TaskStatus): boolean {
  *
  * Throws IllegalTransitionError on anything outside §3.1's table.
  */
-export function transition(
-  task: Readonly<Task>,
-  to: TaskStatus,
-  ctx: TransitionContext
-): Task {
+export function transition(task: Readonly<Task>, to: TaskStatus, ctx: TransitionContext): Task {
   const from = task.status
   if (TERMINAL_STATUSES.has(from) && from !== to) {
     // `completed` has no outgoing edges at all; failed/cancelled only allow
@@ -152,20 +146,12 @@ export function transition(
       break
     case 'completed': {
       if (!ctx.output) {
-        throw new IllegalTransitionError(
-          from,
-          to,
-          'finalize-success requires output'
-        )
+        throw new IllegalTransitionError(from, to, 'finalize-success requires output')
       }
       // Hard guard from §3.1: completed only legal when file exists with size > 0.
       // Existence is the orchestrator's job (FS check); size is checked here.
       if (ctx.output.size <= 0) {
-        throw new IllegalTransitionError(
-          from,
-          to,
-          'completed requires output.size > 0'
-        )
+        throw new IllegalTransitionError(from, to, 'completed requires output.size > 0')
       }
       next.output = ctx.output
       next.lastError = null
@@ -174,7 +160,9 @@ export function transition(
       break
     }
     case 'failed': {
-      if (ctx.error) next.lastError = ctx.error
+      if (ctx.error) {
+        next.lastError = ctx.error
+      }
       next.pid = null
       next.pidStartedAt = null
       break
@@ -186,13 +174,11 @@ export function transition(
     }
     case 'retry-scheduled': {
       if (ctx.nextRetryAt == null || ctx.nextRetryAt <= 0) {
-        throw new IllegalTransitionError(
-          from,
-          to,
-          'retry-scheduled requires nextRetryAt'
-        )
+        throw new IllegalTransitionError(from, to, 'retry-scheduled requires nextRetryAt')
       }
-      if (ctx.error) next.lastError = ctx.error
+      if (ctx.error) {
+        next.lastError = ctx.error
+      }
       next.nextRetryAt = ctx.nextRetryAt
       next.pid = null
       next.pidStartedAt = null
@@ -207,6 +193,8 @@ export function transition(
     }
     case 'processing':
       // running -> processing — pid stays bound to the same yt-dlp child.
+      break
+    default:
       break
   }
 

@@ -65,8 +65,8 @@ export const useAddUrlInteraction = ({
     try {
       const text = await navigator.clipboard.readText()
       const trimmedText = text.trim()
-      setAddUrlValue((current) =>
-        current || (classifyIngestText(trimmedText).urls.length > 0 ? trimmedText : '')
+      setAddUrlValue(
+        (current) => current || (classifyIngestText(trimmedText).urls.length > 0 ? trimmedText : '')
       )
     } catch {
       // A delayed clipboard failure must not erase a URL the user already typed.

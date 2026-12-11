@@ -11,21 +11,18 @@
  * throwing, so the runtime can map to the right exit code.
  */
 
-import { errorEnvelope, type ErrorEnvelope } from '../envelope'
+import { type ErrorEnvelope, errorEnvelope } from '../envelope'
 import type { Flags } from '../parser'
 import type { ContractClient } from '../subcommands'
 import { AutomationClient } from './automation-client'
-import { ensureDesktopReady, type AutostartResult } from './autostart'
+import { type AutostartResult, ensureDesktopReady } from './autostart'
 import { isPidAlive, readDescriptor } from './descriptor'
 import { createLocalClient, type LocalClientHandle } from './local-client'
 
 export interface ConnectOptions {
   flags: Flags
   /** Test seam — overrides AutomationClient instantiation. */
-  buildAutomationClient?: (
-    baseUrl: string,
-    token: string | null
-  ) => ContractClient
+  buildAutomationClient?: (baseUrl: string, token: string | null) => ContractClient
   /** Test seam — overrides descriptor read. */
   readDescriptorImpl?: typeof readDescriptor
   /** Test seam — overrides autostart. */
@@ -92,7 +89,7 @@ async function connectDesktop(opts: ConnectOptions): Promise<ConnectResult> {
 
   if (needsAutostart) {
     const result: AutostartResult = await ensureImpl(!flags.noAutostart, {
-      ...(flags.timeoutMs !== undefined ? { timeoutMs: flags.timeoutMs } : {})
+      ...(flags.timeoutMs === undefined ? {} : { timeoutMs: flags.timeoutMs })
     })
     if (result.kind === 'autostart-disabled') {
       return {
@@ -115,10 +112,7 @@ async function connectDesktop(opts: ConnectOptions): Promise<ConnectResult> {
     if (result.kind === 'launch-failed') {
       return {
         kind: 'error',
-        envelope: errorEnvelope(
-          'DESKTOP_NOT_READY',
-          `failed to launch Desktop: ${result.reason}`
-        )
+        envelope: errorEnvelope('DESKTOP_NOT_READY', `failed to launch Desktop: ${result.reason}`)
       }
     }
     if (result.kind === 'timeout') {
@@ -131,20 +125,21 @@ async function connectDesktop(opts: ConnectOptions): Promise<ConnectResult> {
       }
     }
     descriptor = readImpl({})
-    if (!descriptor.ok) return { kind: 'error', envelope: descriptor.envelope }
+    if (!descriptor.ok) {
+      return { kind: 'error', envelope: descriptor.envelope }
+    }
   }
 
-  if (!descriptor.ok) return { kind: 'error', envelope: descriptor.envelope }
+  if (!descriptor.ok) {
+    return { kind: 'error', envelope: descriptor.envelope }
+  }
   const baseUrl = `http://${descriptor.descriptor.host}:${descriptor.descriptor.port}`
   const builder = opts.buildAutomationClient ?? defaultAutomationBuilder
   const client = builder(baseUrl, flags.token ?? null)
   return { kind: 'connected', client }
 }
 
-function defaultAutomationBuilder(
-  baseUrl: string,
-  token: string | null
-): ContractClient {
+function defaultAutomationBuilder(baseUrl: string, token: string | null): ContractClient {
   if (token) {
     return new AutomationClient({ baseUrl, token, skipHandshake: true })
   }

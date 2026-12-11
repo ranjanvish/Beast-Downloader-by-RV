@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto'
+import { parseClipPaste, recoverAspectRatioReview } from '../../shared/clip-paste'
 import type { ImageScan } from '../../shared/image-download'
 import {
   audioFormats,
   type BatchBulkOptions,
   type BatchSnapshot,
   type BatchStatus,
+  bestAudioFor,
   bestVideoAt,
   emptyMixedOptions,
+  formatClipTime,
   guessMediaKind,
   isPlaylistUrl,
   type MediaKind,
@@ -14,6 +17,7 @@ import {
   type MixedOptions,
   optionsForImage,
   parseMixedUrls,
+  supportsWebm,
   validateMixedOptions,
   videoFormats
 } from '../../shared/mixed-download'
@@ -23,28 +27,68 @@ export interface BatchDependencies {
   playlist?: (url: string) => Promise<{ entries: { url: string }[] }>
   videoInfo: (url: string) => Promise<VideoInfo>
   images: (url: string) => Promise<ImageScan>
-  saveImage: (entry: MixedEntry) => Promise<string>
+  saveImage: (
+    entry: MixedEntry,
+    checkpoint?: () => Promise<void>,
+    onProgress?: (percent: number) => void,
+    signal?: AbortSignal
+  ) => Promise<string>
   startMedia: (entry: MixedEntry) => Promise<string>
   mediaState: (
     id: string
   ) => { status: string; progress: number; path?: string; error?: string } | undefined
   cancelMedia: (id: string) => Promise<void>
+  pauseMedia?: (id: string) => Promise<void>
   resumeMedia: (id: string) => Promise<void>
   persist: (items: MixedEntry[]) => void
 }
 
-const editable = new Set<BatchStatus>(['pending', 'ready', 'failed', 'cancelled'])
+const editable = new Set<BatchStatus>(['pending', 'ready', 'failed', 'cancelled', 'completed'])
 const active = new Set<BatchStatus>(['fetching', 'queued', 'downloading', 'paused'])
 const isCancelled = (entry: MixedEntry): boolean => entry.status === 'cancelled'
+const isPaused = (entry: MixedEntry): boolean => entry.status === 'paused'
+
+function applyPasteHint(item: MixedEntry) {
+  const hint = item.pasteHint
+  if (hint && item.kind !== 'image') {
+    const length = item.info?.duration || 0
+    const start = hint.last && length ? Math.max(0, length - hint.last) : (hint.start ?? 0)
+    if (hint.review || (hint.last && !length) || (length > 0 && start >= length)) {
+      item.trimReview =
+        hint.review || (hint.last ? 'Source duration unavailable' : 'Start exceeds source duration')
+    } else {
+      const end = hint.last ? length : hint.end
+      item.options.start = hint.full ? '' : formatClipTime(start)
+      item.options.end =
+        hint.full || end === undefined
+          ? ''
+          : formatClipTime(length > 0 ? Math.min(length, end) : end)
+      item.trimNotice =
+        !hint.full && length > 0 && end !== undefined && end > length
+          ? 'End adjusted to source duration.'
+          : undefined
+      item.trimReview = undefined
+      item.pasteHint = undefined
+    }
+  } else if (item.kind === 'image') {
+    item.pasteHint = undefined
+    item.trimReview = undefined
+    item.clipNumber = undefined
+  }
+}
 
 /** A paginated, persistent workspace; batches have no fixed item-count cap. */
 export class MixedBatch {
   readonly items: MixedEntry[]
+  revision = 0
   paused = false
+  premiereEncoding = true
   concurrency = 3
   private fetching = false
   private fetchCursor = 0
+  private readonly fetchRequests = new WeakMap<MixedEntry, object>()
   private activeImages = 0
+  private readonly imageRequests = new Map<string, AbortController>()
   private readonly timer: ReturnType<typeof setInterval>
   private readonly dependencies: BatchDependencies
   constructor(dependencies: BatchDependencies, saved: MixedEntry[] = []) {
@@ -62,7 +106,11 @@ export class MixedBatch {
                 item.info.thumbnail ||
                 item.info.thumbnails?.at(-1)?.url ||
                 '',
-              audioTrack: audioFormats(item.info)[0]?.format_id || ''
+              audioTrack:
+                bestAudioFor(
+                  item.info,
+                  videoFormats(item.info).find((f) => f.format_id === item.options.videoFormat)
+                )?.format_id || ''
             }
           : {
               ...item.options,
@@ -79,14 +127,57 @@ export class MixedBatch {
             : 'pending'
           : item.status
     }))
+    // Earlier versions stored MP4 for every row but ignored it in favour of the queue preset.
+    // Keep that default on upgrade; new explicit selections carry their own marker.
+    for (const item of this.items) {
+      if (item.options.container === 'mp4' && item.options.containerOverride === undefined) {
+        item.options.container = 'auto'
+      }
+    }
+    let recovered = false
+    for (const item of this.items) {
+      if (
+        item.status !== 'ready' ||
+        !item.info ||
+        item.kind === 'image' ||
+        item.taskId ||
+        !item.trimReview ||
+        item.pasteHint?.review !== item.trimReview ||
+        item.options.start ||
+        item.options.end
+      ) {
+        continue
+      }
+      const hint = recoverAspectRatioReview(item.trimReview)
+      if (!hint) {
+        continue
+      }
+      item.pasteHint = hint
+      item.pasteKey = JSON.stringify(hint)
+      applyPasteHint(item)
+      recovered = true
+    }
+    if (recovered) {
+      this.changed()
+    }
     this.timer = setInterval(() => this.tick(), 750)
     this.timer.unref?.()
   }
   dispose() {
     clearInterval(this.timer)
   }
+  setPremiereEncoding(enabled: boolean) {
+    this.premiereEncoding = enabled
+    this.changed()
+  }
   private changed() {
+    this.revision++
     this.dependencies.persist(this.items)
+  }
+  private append(...entries: MixedEntry[]) {
+    const group =
+      this.items.reduce((latest, item) => Math.max(latest, item.displayGroup || 0), Date.now()) + 1
+    this.items.push(...entries.map((item) => ({ ...item, displayGroup: group })))
   }
   private entry(url: string): MixedEntry {
     return {
@@ -104,25 +195,48 @@ export class MixedBatch {
     if (typeof text !== 'string' || text.length > 2_000_000) {
       throw new Error('Paste a smaller text chunk; you can append more links to the same batch.')
     }
-    const parsed = parseMixedUrls(
-      text,
+    const parsed = parseClipPaste(text)
+    const seen = new Set(
       this.items.flatMap((item) => [
-        item.sourceUrl,
-        ...(item.image ? [item.image.url] : []),
-        ...(item.pageUrl && isPlaylistUrl(item.pageUrl) ? [item.pageUrl] : [])
+        JSON.stringify([item.sourceUrl, item.pasteKey || '']),
+        ...(item.image ? [JSON.stringify([item.image.url, ''])] : []),
+        ...(item.pageUrl && isPlaylistUrl(item.pageUrl) ? [JSON.stringify([item.pageUrl, ''])] : [])
       ])
     )
-    const entries = parsed.urls.map((url) => this.entry(url))
-    this.items.push(...entries)
+    const entries: MixedEntry[] = []
+    const numbers = new Map<string, number>()
+    for (const row of this.items) {
+      numbers.set(row.sourceUrl, Math.max(numbers.get(row.sourceUrl) || 0, row.clipNumber || 0))
+    }
+    let duplicates = 0
+    for (const { url, hint } of parsed.entries) {
+      const pasteKey = hint ? JSON.stringify(hint) : ''
+      const key = JSON.stringify([url, pasteKey])
+      if (seen.has(key)) {
+        duplicates++
+        continue
+      }
+      seen.add(key)
+      const item = this.entry(url)
+      if (hint) {
+        item.pasteKey = pasteKey
+        item.pasteHint = hint
+        item.clipNumber = (numbers.get(url) || 0) + 1
+        numbers.set(url, item.clipNumber)
+      }
+      entries.push(item)
+    }
+    this.append(...entries)
     this.changed()
     return {
-      added: parsed.urls.length,
+      added: entries.length,
       ids: entries.map((entry) => entry.id),
-      duplicates: parsed.duplicates,
+      duplicates,
       invalid: parsed.invalid
     }
   }
   importImages(scan: ImageScan) {
+    const first = this.items.length
     let added = 0
     const seen = new Set(this.items.map((item) => item.image?.url))
     for (const image of scan.images) {
@@ -130,7 +244,7 @@ export class MixedBatch {
         continue
       }
       seen.add(image.url)
-      this.items.push({
+      this.append({
         ...this.entry(image.url),
         kind: 'image',
         status: 'ready',
@@ -140,6 +254,10 @@ export class MixedBatch {
         options: optionsForImage(image)
       })
       added++
+    }
+    const group = this.items[first]?.displayGroup
+    for (let i = first; i < this.items.length; i++) {
+      this.items[i].displayGroup = group
     }
     this.changed()
     return { added }
@@ -157,20 +275,53 @@ export class MixedBatch {
     if (!info.formats.length) {
       throw new Error('This source did not expose downloadable media formats.')
     }
+    const previous = item.info
+    const previousVideo = videoFormats(previous).find(
+      (f) => f.format_id === item.options.videoFormat
+    )
+    const selectedVideo =
+      (previous && video.find((f) => f.format_id === item.options.videoFormat)) ||
+      (previousVideo &&
+        video.find(
+          (f) =>
+            f.width === previousVideo.width &&
+            f.height === previousVideo.height &&
+            f.fps === previousVideo.fps
+        )) ||
+      video.find((f) => f.format_id === bestVideoAt(info))
+    const selectedAudio =
+      previous && audioFormats(info).find((f) => f.format_id === item.options.audioTrack)
     item.info = info
     item.kind = video.length ? 'video' : 'audio'
     item.title = info.title
     item.options = {
       ...item.options,
       imageUrl: info.thumbnail || info.thumbnails?.at(-1)?.url || '',
-      output: force === 'audio' || !video.length ? 'audio' : 'video',
-      videoFormat: bestVideoAt(info),
+      output: video.length
+        ? previous
+          ? item.options.output
+          : force === 'audio'
+            ? 'audio'
+            : 'video'
+        : 'audio',
+      videoFormat: selectedVideo?.format_id || '',
       audioTrack:
-        (audioFormats(info).find((f) => f.vcodec === 'none') || audioFormats(info)[0])?.format_id ||
-        ''
+        (
+          selectedAudio ||
+          bestAudioFor(
+            info,
+            (previous ? item.options.output : force) === 'audio' ? undefined : selectedVideo
+          )
+        )?.format_id || ''
     }
   }
   private async fetchOne(item: MixedEntry) {
+    const request = {}
+    this.fetchRequests.set(item, request)
+    const current = () =>
+      this.fetchRequests.get(item) === request &&
+      item.status === 'fetching' &&
+      this.items.includes(item)
     const requested = item.kind
     item.status = 'fetching'
     item.error = undefined
@@ -179,7 +330,7 @@ export class MixedBatch {
       if (requested !== 'image' && isPlaylistUrl(item.sourceUrl) && this.dependencies.playlist) {
         const parent = item.sourceUrl
         const playlist = await this.dependencies.playlist(parent)
-        if (isCancelled(item)) {
+        if (!current()) {
           return
         }
         const seen = new Set(
@@ -194,7 +345,7 @@ export class MixedBatch {
         }
         item.sourceUrl = urls[0]
         item.pageUrl = parent
-        this.items.push(
+        this.append(
           ...urls.slice(1).map((url) => ({ ...this.entry(url), kind: requested, pageUrl: parent }))
         )
       }
@@ -216,8 +367,15 @@ export class MixedBatch {
         }
       } else {
         try {
-          this.setMedia(item, await this.dependencies.videoInfo(item.sourceUrl), guess)
+          const info = await this.dependencies.videoInfo(item.sourceUrl)
+          if (!current()) {
+            return
+          }
+          this.setMedia(item, info, guess)
         } catch (error) {
+          if (!current()) {
+            return
+          }
           if (guess !== 'auto') {
             throw error
           }
@@ -235,7 +393,7 @@ export class MixedBatch {
           }
         }
       }
-      if (isCancelled(item)) {
+      if (!current()) {
         return
       }
       if (images) {
@@ -259,10 +417,11 @@ export class MixedBatch {
           this.importImages({ ...images, images: images.images.slice(1) })
         }
       }
+      applyPasteHint(item)
       item.status = 'ready'
       item.progress = 0
     } catch (error) {
-      if (!isCancelled(item)) {
+      if (current()) {
         item.status = 'failed'
         item.errorStage = 'fetch'
         const message = error instanceof Error ? error.message : String(error)
@@ -330,11 +489,46 @@ ${message}`
       item.status = 'pending'
     }
     const options = { ...item.options, ...patch }
-    if (patch.videoFormat !== undefined) options.maxShortEdge = undefined
+    if (patch.container !== undefined) {
+      options.containerOverride = patch.container !== 'auto'
+    }
+    if (patch.audioOutput !== undefined && patch.audioOutputOverride === undefined) {
+      options.audioOutputOverride = true
+    }
+    if (patch.videoFormat !== undefined) {
+      options.maxShortEdge = undefined
+      if (patch.audioTrack === undefined) {
+        const video = videoFormats(item.info).find((f) => f.format_id === options.videoFormat)
+        const audio = audioFormats(item.info).find((f) => f.format_id === options.audioTrack)
+        if (
+          options.audioTrack === item.options.videoFormat ||
+          (video?.acodec && video.acodec !== 'none' && video.language === audio?.language)
+        ) {
+          options.audioTrack = bestAudioFor(item.info, video)?.format_id || ''
+        }
+      }
+    }
     if (item.info || item.image) {
+      if (
+        options.output === 'video' &&
+        options.container === 'webm' &&
+        !supportsWebm(item, options)
+      ) {
+        if (patch.container === 'webm') {
+          throw new Error(
+            'WebM requires VP8, VP9 or AV1 video and Opus or Vorbis audio. Choose MP4 or MKV for this source.'
+          )
+        }
+        options.container = 'auto'
+      }
       validateMixedOptions(item, options)
     }
     item.options = options
+    if (patch.start !== undefined || patch.end !== undefined) {
+      item.pasteHint = undefined
+      item.trimReview = undefined
+      item.trimNotice = undefined
+    }
     this.changed()
   }
   bulk(patch: BatchBulkOptions) {
@@ -354,7 +548,9 @@ ${message}`
           .sort((a, b) => (b.width || 0) - (a.width || 0))
         const limit = patch.imageWidth
         const chosen =
-          limit === 0 ? known[0] : known.find((candidate) => (candidate.width || 0) <= limit)
+          limit === 0
+            ? known[0]
+            : known.find((candidate) => (candidate.width || 0) <= limit) || known.at(-1)
         if (chosen) {
           options.imageUrl = chosen.url
         }
@@ -370,6 +566,9 @@ ${message}`
         if (patch.output) {
           options.output = patch.output
         }
+        if (options.output === 'video' && typeof patch.editorCompatible === 'boolean') {
+          options.editorCompatible = patch.editorCompatible
+        }
         if (patch.saveThumbnail !== undefined) {
           options.saveThumbnail = patch.saveThumbnail
         }
@@ -379,18 +578,39 @@ ${message}`
         if (patch.height !== undefined && videoFormats(item.info).length) {
           options.videoFormat = bestVideoAt(item.info, patch.height)
           options.maxShortEdge = patch.height || undefined
+          const video = videoFormats(item.info).find((f) => f.format_id === options.videoFormat)
+          const audio = audioFormats(item.info).find((f) => f.format_id === options.audioTrack)
+          if (
+            options.audioTrack === item.options.videoFormat ||
+            (video?.acodec && video.acodec !== 'none' && video.language === audio?.language)
+          ) {
+            options.audioTrack = bestAudioFor(item.info, video)?.format_id || ''
+          }
         }
         if (patch.audioOutput) {
           options.audioOutput = patch.audioOutput
+          options.audioOutputOverride = true
+        }
+        if (patch.audioOutputOverride !== undefined) {
+          options.audioOutputOverride = patch.audioOutputOverride
         }
         if (patch.audioBitrate !== undefined) {
           options.audioBitrate = patch.audioBitrate
         }
         if (patch.container) {
           options.container = patch.container
+          options.containerOverride = patch.container !== 'auto'
         }
       }
       try {
+        if (
+          options.output === 'video' &&
+          options.container === 'webm' &&
+          patch.container !== 'webm' &&
+          !supportsWebm(item, options)
+        ) {
+          options.container = 'auto'
+        }
         validateMixedOptions(item, options)
         item.options = options
         changed++
@@ -409,15 +629,59 @@ ${message}`
     }
     this.changed()
   }
+  async pauseItems(paused: boolean, ids?: string[]) {
+    if (!ids) {
+      this.paused = paused
+    }
+    const targets = this.items.filter((item) => (ids ? ids.includes(item.id) : true))
+    for (const item of targets) {
+      if (paused && ['queued', 'downloading'].includes(item.status)) {
+        if (item.taskId && this.dependencies.pauseMedia) {
+          await this.dependencies.pauseMedia(item.taskId)
+          if (!isCancelled(item)) {
+            item.status = 'paused'
+          }
+        } else if (!item.taskId) {
+          item.status = 'paused'
+        }
+      } else if (!paused && item.status === 'paused') {
+        if (item.taskId) {
+          await this.dependencies.resumeMedia(item.taskId)
+          if (!isCancelled(item)) {
+            item.status = 'downloading'
+          }
+        } else {
+          item.status = this.starting.has(item.id) ? 'downloading' : 'queued'
+        }
+      }
+    }
+    this.changed()
+    this.tick()
+    return { paused: this.paused }
+  }
   start(ids?: string[]) {
     let queued = 0
     for (const item of this.items) {
       if (!(ids ? ids.includes(item.id) : item.selected)) {
         continue
       }
+      if (item.status === 'paused' && !item.taskId) {
+        item.status = this.starting.has(item.id) ? 'downloading' : 'queued'
+        queued++
+        continue
+      }
+      if (this.starting.has(item.id)) {
+        continue
+      }
+      if (item.trimReview && item.options.output !== 'image') {
+        continue
+      }
       if (item.status === 'paused' && item.taskId) {
         item.status = 'downloading'
         void this.dependencies.resumeMedia(item.taskId).catch((error) => {
+          if (isCancelled(item)) {
+            return
+          }
           item.status = 'failed'
           item.error = String(error)
           this.changed()
@@ -426,6 +690,7 @@ ${message}`
         continue
       }
       if (
+        item.status !== 'completed' &&
         item.status !== 'ready' &&
         item.status !== 'cancelled' &&
         !(item.status === 'failed' && item.errorStage === 'download')
@@ -434,7 +699,13 @@ ${message}`
       }
       try {
         validateMixedOptions(item, item.options)
+        if (item.status === 'completed') {
+          item.repeatNumber = (item.repeatNumber || 0) + 1
+          item.thumbnailPath = undefined
+        }
         item.status = 'queued'
+        item.progress = 0
+        item.processing = false
         item.error = undefined
         item.taskId = undefined
         queued++
@@ -473,21 +744,33 @@ ${message}`
         if (item.status === 'completed') {
           continue
         }
-        if (item.status === 'downloading' && item.options.output === 'image') {
-          continue
-        }
-        if (item.taskId && active.has(item.status)) {
-          await this.dependencies.cancelMedia(item.taskId)
-        }
+        const taskId = active.has(item.status) ? item.taskId : undefined
         item.status = 'cancelled'
+        this.imageRequests.get(item.id)?.abort()
+        this.changed()
+        if (taskId) {
+          await this.dependencies.cancelMedia(taskId)
+        }
       }
     }
     this.changed()
   }
-  remove(ids: string[]) {
-    for (let i = this.items.length - 1; i >= 0; i--) {
-      if (ids.includes(this.items[i].id) && !active.has(this.items[i].status)) {
-        this.items.splice(i, 1)
+  async remove(ids: string[]) {
+    const targets = new Set(ids)
+    for (const item of this.items.filter((row) => targets.has(row.id))) {
+      const taskId = active.has(item.status) ? item.taskId : undefined
+      item.status = 'cancelled'
+      this.imageRequests.get(item.id)?.abort()
+      this.changed()
+      if (taskId) {
+        await this.dependencies.cancelMedia(taskId)
+      }
+      const index = this.items.indexOf(item)
+      if (index >= 0) {
+        this.items.splice(index, 1)
+        if (index < this.fetchCursor) {
+          this.fetchCursor--
+        }
       }
     }
     this.changed()
@@ -526,7 +809,7 @@ ${message}`
         selected: true
       }
     })
-    this.items.push(...clips)
+    this.append(...clips)
     this.changed()
     return start ? this.start(clips.map((clip) => clip.id)) : { created: clips.length }
   }
@@ -535,7 +818,7 @@ ${message}`
     if (!(item && (item.info || item.image))) {
       throw new Error('Fetch this item before duplicating it.')
     }
-    this.items.push({
+    this.append({
       ...structuredClone(item),
       id: randomUUID(),
       clipNumber: undefined,
@@ -548,24 +831,60 @@ ${message}`
     })
     this.changed()
   }
+  private readonly starting = new Set<string>()
   private async run(item: MixedEntry) {
+    this.starting.add(item.id)
     item.status = 'downloading'
     item.progress = 0
     const isImage = item.options.output === 'image'
+    const imageRequest = new AbortController()
+    this.imageRequests.set(item.id, imageRequest)
     if (isImage) {
       this.activeImages++
     }
     try {
       if (isImage) {
-        item.filePath = await this.dependencies.saveImage(structuredClone(item))
+        item.filePath = await this.dependencies.saveImage(
+          structuredClone(item),
+          async () => {
+            while (!isCancelled(item) && (item.status === 'paused' || this.paused)) {
+              await new Promise((resolve) => setTimeout(resolve, 100))
+            }
+            if (isCancelled(item)) {
+              throw new Error('Removed from queue')
+            }
+          },
+          (percent) => {
+            if (!isCancelled(item) && item.progress !== percent) {
+              item.progress = percent
+              this.revision++
+            }
+          },
+          imageRequest.signal
+        )
+        if (isCancelled(item)) {
+          return
+        }
         item.status = 'completed'
         item.progress = 100
       } else {
         if (item.options.saveThumbnail && !item.thumbnailPath) {
-          item.thumbnailPath = await this.dependencies.saveImage(structuredClone(item))
+          item.thumbnailPath = await this.dependencies.saveImage(
+            structuredClone(item),
+            undefined,
+            undefined,
+            imageRequest.signal
+          )
+        }
+        if (isCancelled(item)) {
+          return
         }
         const id = await this.dependencies.startMedia(structuredClone(item))
         item.taskId = id
+        if (!isCancelled(item) && (this.paused || isPaused(item)) && this.dependencies.pauseMedia) {
+          await this.dependencies.pauseMedia(id)
+          item.status = 'paused'
+        }
         if (isCancelled(item)) {
           await this.dependencies.cancelMedia(id)
         }
@@ -577,6 +896,8 @@ ${message}`
         item.error = error instanceof Error ? error.message : String(error)
       }
     } finally {
+      this.starting.delete(item.id)
+      this.imageRequests.delete(item.id)
       if (isImage) {
         this.activeImages--
       }
@@ -596,6 +917,11 @@ ${message}`
         this.changed()
         continue
       }
+      const processing = task.status === 'processing'
+      if (item.progress !== task.progress || !!item.processing !== processing) {
+        this.revision++
+      }
+      item.processing = processing
       item.progress = task.progress
       if (task.status === 'completed') {
         item.status = 'completed'
@@ -608,7 +934,11 @@ ${message}`
         item.errorStage = 'download'
         this.changed()
       } else {
-        item.status = task.status === 'paused' ? 'paused' : 'downloading'
+        const status = task.status === 'paused' ? 'paused' : 'downloading'
+        if (item.status !== status) {
+          this.revision++
+        }
+        item.status = status
       }
     }
     if (this.paused) {
@@ -651,6 +981,7 @@ ${message}`
         (status === 'all' || item.status === status || item.kind === status) &&
         `${item.title} ${item.sourceUrl}`.toLowerCase().includes(query.toLowerCase())
     )
+    filtered.sort((a, b) => (b.displayGroup || 0) - (a.displayGroup || 0))
     const pages = Math.max(1, Math.ceil(filtered.length / 20))
     const current = Math.max(0, Math.min(Number.isFinite(page) ? Math.floor(page) : 0, pages - 1))
     return {
@@ -664,12 +995,16 @@ ${message}`
       downloadableSelected: this.items.filter(
         (item) =>
           item.selected &&
+          (!item.trimReview || item.options.output === 'image') &&
           (item.status === 'ready' ||
+            item.status === 'completed' ||
+            item.status === 'cancelled' ||
             item.status === 'paused' ||
             (item.status === 'failed' && item.errorStage === 'download'))
       ).length,
       paused: this.paused,
       fetching: this.fetching,
+      premiereEncoding: this.premiereEncoding,
       concurrency: this.concurrency
     }
   }

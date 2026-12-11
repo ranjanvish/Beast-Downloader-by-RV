@@ -560,12 +560,12 @@ function SubscriptionCard({ subscription }: { subscription: SubscriptionRule }) 
   }
 
   const handleCopyItemUrl = async (url: string) => {
-    if (!(url && navigator.clipboard?.writeText)) {
+    if (!url) {
       toast.error(t('notifications.copyFailed'))
       return
     }
     try {
-      await navigator.clipboard.writeText(url)
+      await ipcServices.app.copyLink(url)
       toast.success(t('notifications.urlCopied'))
     } catch (error) {
       logger.error('Failed to copy subscription item link:', error)

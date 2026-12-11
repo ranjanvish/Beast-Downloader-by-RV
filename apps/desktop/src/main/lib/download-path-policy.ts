@@ -3,7 +3,6 @@ import path from 'node:path'
 interface ResolveStartupDownloadPathOptions {
   currentPath?: string
   defaultPath: string
-  oldDefaultPath: string
   portableMode: boolean
   portableRoot: string
   previousPortableRoot: string
@@ -29,12 +28,11 @@ const isPathInsideOrEqual = (candidate: string, root: string): boolean => {
 export const resolveStartupDownloadPath = ({
   currentPath,
   defaultPath,
-  oldDefaultPath,
   portableMode,
   portableRoot,
   previousPortableRoot
 }: ResolveStartupDownloadPathOptions): string => {
-  if (!currentPath || currentPath === oldDefaultPath) {
+  if (typeof currentPath !== 'string' || !currentPath.trim()) {
     return defaultPath
   }
 

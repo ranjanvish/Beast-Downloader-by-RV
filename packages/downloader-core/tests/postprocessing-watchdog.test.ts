@@ -25,7 +25,10 @@ const createDownload = async () => {
       resolveYtDlpPath: () => 'yt-dlp',
       resolveFfmpegLocation: () => '/unused',
       defaultDownloadDir: '/unused',
-      spawnFn: () => process,
+      spawnFn: (_binary, _args, signal) => {
+        signal?.addEventListener('abort', () => process.emit('close', null), { once: true })
+        return process
+      },
       clock: () => now
     }),
     clock: () => now,

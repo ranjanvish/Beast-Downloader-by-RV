@@ -330,7 +330,7 @@ export const createShareCaptureHost = (deps: ShareCaptureDeps) => {
       backgroundColor: '#d09468',
       webPreferences: {
         preload: join(import.meta.dirname, '../preload/index.js'),
-        sandbox: false,
+        sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,
         offscreen: true,

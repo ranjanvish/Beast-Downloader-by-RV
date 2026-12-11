@@ -6,9 +6,15 @@ import {
   saveImages,
   scanImages
 } from '../../lib/image-downloads'
+import { cachedMediaSize } from '../../lib/media-size-cache'
 
 export class ImageService extends IpcService {
   static readonly groupName = 'images'
+
+  @IpcMethod()
+  async metadata(_context: IpcContext, url: string) {
+    return cachedMediaSize(url)
+  }
 
   @IpcMethod()
   scan(_context: IpcContext, url: string) {

@@ -64,7 +64,10 @@ const silentResult = (): PipelineResult => ({
 })
 
 export class FakeTranscriptionPipeline implements TranscriptionPipeline {
-  constructor(private readonly opts: FakePipelineOptions = {}) {}
+  private readonly opts: FakePipelineOptions
+  constructor(opts: FakePipelineOptions = {}) {
+    this.opts = opts
+  }
 
   async run(input: PipelineRunInput): Promise<PipelineResult> {
     if (input.signal?.aborted) {

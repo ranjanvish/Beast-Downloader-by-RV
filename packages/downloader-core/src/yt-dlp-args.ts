@@ -41,6 +41,7 @@ export interface YtDlpDownloadOptions {
   customDownloadPath?: string
   customFilenameTemplate?: string
   containerFormat?: OneClickContainerOption
+  mergeAsMp4?: boolean
 }
 
 const YOUTUBE_HOST_SUFFIXES = ['youtube.com', 'youtu.be', 'youtube-nocookie.com'] as const
@@ -574,7 +575,9 @@ export const buildDownloadArgs = (
     // GitHub issues #207 and #129: `auto` keeps the mp4/mkv fallback so
     // ffmpeg muxing failures (HEVC + Hi-Res audio on bilibili, webm
     // fragments on YouTube under proxies, etc.) do not abort the download.
-    if (container === 'auto') {
+    if (options.mergeAsMp4 && ['mp4', 'original'].includes(container)) {
+      args.push('--merge-output-format', 'mp4')
+    } else if (container === 'auto') {
       args.push('--merge-output-format', 'mp4/mkv')
     } else if (container === 'mp4') {
       // A single VP8/Vorbis source cannot be remuxed into MP4. The executor
@@ -593,11 +596,13 @@ export const buildDownloadArgs = (
       : undefined
     if (
       options.audioBitrate !== undefined &&
-      ![64, 96, 128, 160, 192, 256, 320].includes(options.audioBitrate)
+      ![64, 80, 96, 112, 128, 160, 192, 224, 256, 320].includes(options.audioBitrate)
     ) {
       throw new Error('Choose an audio bitrate between 64 and 320 kbps')
     }
-    if (audioOutput || options.audioBitrate !== undefined) {
+    if (options.audioFormat === 'best') {
+      args.push('--extract-audio', '--audio-format', 'best')
+    } else if (audioOutput || options.audioBitrate !== undefined) {
       const output = audioOutput === 'ogg' ? 'vorbis' : audioOutput || 'mp3'
       args.push('--extract-audio', '--audio-format', output)
       if (!['wav', 'flac'].includes(output)) {
@@ -615,6 +620,13 @@ export const buildDownloadArgs = (
     const start = startTime || '0'
     const end = endTime || 'inf'
     args.push('--download-sections', `*${start}-${end}`, '--force-keyframes-at-cuts')
+    if (
+      options.type === 'video' &&
+      (container === 'mp4' || (container === 'original' && options.mergeAsMp4))
+    ) {
+      // Exact cuts already re-encode. Avoid FFmpeg's slow default preset for MP4 clips.
+      args.push('--downloader-args', 'ffmpeg_o:-c:v libx264 -preset veryfast -crf 23')
+    }
   }
 
   const downloadSubtitles = settings.downloadSubtitles ?? true

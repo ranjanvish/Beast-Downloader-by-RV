@@ -141,6 +141,9 @@ export class TaskQueueAPI {
   private readonly pendingPause = new Map<string, string>()
   /** Running tasks whose user-cancel should win over an in-flight pause. */
   private readonly pendingCancel = new Set<string>()
+  private readonly stalled = new Map<string, ReturnType<typeof virtualError>>()
+  private readonly dispatches = new Set<Promise<boolean>>()
+  private readonly finishes = new Set<Promise<void>>()
   private started = false
   private reconcileBusy = false
   private idleKickTimer: unknown = null
@@ -177,7 +180,12 @@ export class TaskQueueAPI {
     this.scheduler = new Scheduler({
       maxConcurrency: opts.maxConcurrency ?? 4,
       defaultMaxPerGroup: opts.defaultMaxPerGroup ?? null,
-      dispatch: (id) => this.dispatchOne(id),
+      dispatch: (id) => {
+        const pending = this.dispatchOne(id)
+        this.dispatches.add(pending)
+        void pending.finally(() => this.dispatches.delete(pending)).catch(() => {})
+        return pending
+      },
       demote: (id) => this.demoteOne(id),
       getTask: (id) => this.store.get(id)
     })
@@ -343,7 +351,9 @@ export class TaskQueueAPI {
       this.clearTimer(this.idleKickTimer)
       this.idleKickTimer = null
     }
+    this.started = false
     this.retry.stop()
+    await Promise.allSettled([...this.dispatches])
     // Cancel all active runs; let the executor reap.
     for (const a of [...this.active.values()]) {
       try {
@@ -352,6 +362,7 @@ export class TaskQueueAPI {
         /* noop */
       }
     }
+    await Promise.allSettled([...this.finishes])
     if (this.persist.close) {
       await this.persist.close()
     }
@@ -673,9 +684,9 @@ export class TaskQueueAPI {
       return
     }
     if (t.status === 'running' || t.status === 'processing') {
+      this.pendingPause.set(id, reason)
       const active = this.active.get(id)
       if (active) {
-        this.pendingPause.set(id, reason)
         try {
           await active.run.pause()
         } catch (err) {
@@ -782,7 +793,7 @@ export class TaskQueueAPI {
 
   private async dispatchOne(id: string): Promise<boolean> {
     const t = this.store.get(id)
-    if (t?.status !== 'queued') {
+    if (!this.started || t?.status !== 'queued') {
       return false
     }
 
@@ -811,7 +822,20 @@ export class TaskQueueAPI {
       rawArgsHash: hashRawArgs(t.input.rawArgs)
     })
 
+    if (!this.started || this.store.get(id)?.status === 'cancelled' || this.pendingPause.has(id)) {
+      await this.handleFinish(id, attemptId, {
+        taskId: id,
+        attemptId,
+        result: { type: 'cancelled' },
+        closedAt: this.clock(),
+        stdoutTail: '',
+        stderrTail: ''
+      })
+      return false
+    }
+
     let run: ExecutorRun
+    let finished = false
     try {
       run = this.executor.run(
         {
@@ -822,7 +846,12 @@ export class TaskQueueAPI {
         },
         {
           onSpawn: (e) => {
-            this.active.set(id, { taskId: id, attemptId, run })
+            if (finished) {
+              return
+            }
+            if (run) {
+              this.active.set(id, { taskId: id, attemptId, run })
+            }
             void this.processes.recordSpawn({
               taskId: id,
               attemptId,
@@ -839,6 +868,9 @@ export class TaskQueueAPI {
             this.watchdog.arm(id, 'running')
           },
           onProgress: (e) => {
+            if (finished) {
+              return
+            }
             const current = this.store.get(id)
             if (!current || TERMINAL_STATUSES.has(current.status)) {
               return
@@ -862,11 +894,23 @@ export class TaskQueueAPI {
             })
           },
           onFinish: (e) => {
+            if (finished) {
+              return
+            }
+            finished = true
             void this.handleFinish(id, attemptId, e)
           }
         }
       )
-      this.active.set(id, { taskId: id, attemptId, run })
+      if (!finished) {
+        this.active.set(id, { taskId: id, attemptId, run })
+        this.watchdog.arm(id, 'running')
+        if (this.store.get(id)?.status === 'cancelled') {
+          await run.cancel()
+        } else if (this.pendingPause.has(id)) {
+          await run.pause()
+        }
+      }
     } catch (err) {
       // executor.run synchronously threw → fail the task and free the slot.
       const error = virtualError('unknown', String(err))
@@ -894,7 +938,24 @@ export class TaskQueueAPI {
     }
   }
 
-  private async handleFinish(
+  private handleFinish(
+    id: string,
+    attemptId: string,
+    e: import('../executor').ExecutorFinishEvent
+  ): Promise<void> {
+    const stalled = this.stalled.get(id)
+    this.stalled.delete(id)
+    const result =
+      stalled && this.store.get(id)?.status !== 'cancelled' && !this.pendingPause.has(id)
+        ? { ...e, result: { type: 'error' as const, error: stalled, exitCode: null } }
+        : e
+    const pending = this.settleAttempt(id, attemptId, result)
+    this.finishes.add(pending)
+    void pending.finally(() => this.finishes.delete(pending)).catch(() => {})
+    return pending
+  }
+
+  private async settleAttempt(
     id: string,
     attemptId: string,
     e: import('../executor').ExecutorFinishEvent
@@ -1087,45 +1148,23 @@ export class TaskQueueAPI {
   }
 
   private handleStalled(id: string, entry: Readonly<WatchdogEntry>): void {
-    void (async () => {
-      const err = virtualError(
+    const active = this.active.get(id)
+    if (!(active && this.started) || this.pendingPause.has(id) || this.pendingCancel.has(id)) {
+      return
+    }
+    this.stalled.set(
+      id,
+      virtualError(
         'stalled',
-        `Watchdog: task idle exceeded (phase=${entry.status}, idleMs=${this.clock() - entry.lastBumpAt}, lastOutputAt=${entry.lastBumpAt})`
+        `Watchdog: task idle exceeded (phase=${entry.status}, idleMs=${this.clock() - entry.lastBumpAt})`
       )
-      const a = this.active.get(id)
-      if (a) {
-        try {
-          await a.run.cancel(0)
-        } catch {
-          /* noop */
-        }
-      }
-      // The executor will eventually call onFinish with cancelled; convert
-      // to error path so retry/maxAttempts is honored.
-      const t = this.store.get(id)
-      if (!t) {
-        return
-      }
-      const max = Math.max(t.maxAttempts, defaultMaxAttempts('stalled'))
-      if (t.attempt < max) {
-        const wait = computeBackoffMs(t.attempt, err.suggestedRetryAfterMs, this.rng)
-        const nextRetryAt = this.clock() + wait
-        await this.applyTransition(id, 'retry-scheduled', {
-          trigger: 'finalize-error',
-          reason: 'stalled',
-          error: err,
-          nextRetryAt
-        })
-        this.retry.enqueue(id, nextRetryAt)
-      } else {
-        await this.applyTransition(id, 'failed', {
-          trigger: 'finalize-error',
-          reason: 'stalled',
-          error: err
-        })
-      }
-      await this.scheduler.releaseSlot(id)
-    })()
+    )
+    // Finalize through the executor callback once, so a timeout cannot race a
+    // separate cancelled transition or release the same slot twice.
+    void active.run.cancel(0).catch((error) => {
+      this.stalled.delete(id)
+      logCaughtError('task_queue_stalled_cancel_threw', error)
+    })
   }
 
   private async applyTransition(id: string, to: TaskStatus, ctx: TransitionContext): Promise<Task> {

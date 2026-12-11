@@ -18,7 +18,10 @@ export function isOutputComplete(
 ): boolean {
   if (kind === 'transcription') {
     const result = output.transcript
-    return Boolean(result?.transcriptId && (result.resultKind === 'transcript' || result.resultKind === 'no-speech'))
+    return Boolean(
+      result?.transcriptId &&
+        (result.resultKind === 'transcript' || result.resultKind === 'no-speech')
+    )
   }
   return Boolean(output.filePath) && output.size > 0 && check.filePresent(output.filePath)
 }

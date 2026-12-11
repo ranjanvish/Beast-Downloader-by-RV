@@ -1,6 +1,7 @@
 import { useAppInfo } from '@renderer/components/feedback/FeedbackLinks'
 import { Button } from '@renderer/components/ui/button'
 import { Progress } from '@renderer/components/ui/progress'
+import { ipcServices } from '@renderer/lib/ipc'
 import type { YtDlpKernelStatus } from '@shared/types'
 import { AlertCircle, Copy, Github } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -51,7 +52,7 @@ export function KernelPreparationScreen({ onRetry, status }: KernelPreparationSc
       if (!navigator.clipboard?.writeText) {
         throw new Error('Clipboard is unavailable')
       }
-      await navigator.clipboard.writeText(errorReport)
+      await ipcServices.app.copyText(errorReport)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2000)
     } catch (error) {

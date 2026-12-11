@@ -207,10 +207,11 @@ export function takeStderrTail(s: string, bytes = STDERR_TAIL_BYTES): string {
   }
   // We work in characters here; close enough for tail-of-log purposes and
   // never longer than `bytes` bytes after the slice.
-  while (Buffer.byteLength(s, 'utf8') > bytes) {
-    s = s.slice(Math.floor(s.length * 0.1))
+  let tail = s
+  while (tail.length && Buffer.byteLength(tail, 'utf8') > bytes) {
+    tail = tail.slice(Math.max(1, Math.floor(tail.length * 0.1)))
   }
-  return s
+  return tail
 }
 
 /**
@@ -298,7 +299,7 @@ function buildError(rule: Rule, sanitizedTail: string, input: ClassifyInput): Cl
     const fromInput = parseRetryAfter(input.retryAfterHeader ?? null)
     if (fromInput == null) {
       const m = sanitizedTail.match(RETRY_AFTER_REGEX)
-      if (m && m[1]) {
+      if (m?.[1]) {
         const fromTail = parseRetryAfter(m[1])
         if (fromTail != null) {
           suggestedRetryAfterMs = fromTail

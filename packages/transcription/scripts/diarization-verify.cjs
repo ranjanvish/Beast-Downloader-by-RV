@@ -1,3 +1,4 @@
+'use strict'
 // Replay the production diarization pipeline (no ASR) on a wav and compare
 // against a cloud reference transcript. See packages/transcription/docs/speaker-diarization.md §6 in the VidBee-Landing workspace.
 //
@@ -57,14 +58,18 @@ const extractor = new sherpa.SpeakerEmbeddingExtractor({
 const windows = []
 {
   let start = 0
-  if (totalS <= CHUNK_S + OVERLAP_S) windows.push([0, totalS])
-  else
+  if (totalS <= CHUNK_S + OVERLAP_S) {
+    windows.push([0, totalS])
+  } else {
     while (start < totalS) {
       const end = Math.min(totalS, start + CHUNK_S)
       windows.push([start, end])
-      if (end >= totalS) break
+      if (end >= totalS) {
+        break
+      }
       start = end - OVERLAP_S
     }
+  }
 }
 
 const units = []
@@ -73,15 +78,21 @@ const embedFor = (turnsArr) => {
   const parts = []
   let used = 0
   for (const t of sorted) {
-    if (used >= 8) break
+    if (used >= 8) {
+      break
+    }
     const take = Math.min(t.end - t.start, 8 - used)
     const s = Math.floor(t.start * wave.sampleRate)
     const e = Math.min(wave.samples.length, Math.floor((t.start + take) * wave.sampleRate))
-    if (e <= s) continue
+    if (e <= s) {
+      continue
+    }
     parts.push(wave.samples.subarray(s, e))
     used += take
   }
-  if (used < 0.3) return null
+  if (used < 0.3) {
+    return null
+  }
   const total = parts.reduce((s, p) => s + p.length, 0)
   const joined = new Float32Array(total)
   let off = 0
@@ -93,7 +104,9 @@ const embedFor = (turnsArr) => {
   stream.acceptWaveform({ sampleRate: wave.sampleRate, samples: joined })
   const v = extractor.compute(stream, false)
   let norm = 0
-  for (const x of v) norm += x * x
+  for (const x of v) {
+    norm += x * x
+  }
   norm = Math.sqrt(norm) || 1
   return Array.from(v, (x) => x / norm)
 }
@@ -109,7 +122,9 @@ for (let ci = 0; ci < windows.length; ci += 1) {
     ? raw
     : (() => {
         const out = []
-        for (let i = 0; i < (raw?.size ?? 0); i += 1) out.push(raw.get(i))
+        for (let i = 0; i < (raw?.size ?? 0); i += 1) {
+          out.push(raw.get(i))
+        }
         return out
       })()
   const byLocal = new Map()
@@ -128,15 +143,21 @@ for (let ci = 0; ci < windows.length; ci += 1) {
 
 const dist = (a, b) => {
   let dot = 0
-  for (let i = 0; i < Math.min(a.length, b.length); i += 1) dot += a[i] * b[i]
+  for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+    dot += a[i] * b[i]
+  }
   return 1 - dot
 }
 
 const withVec = units.filter((u) => u.vector)
 const n = withVec.length
-const d = Array.from({ length: n }, () => Array(n).fill(0))
-for (let i = 0; i < n; i += 1)
-  for (let j = i + 1; j < n; j += 1) d[i][j] = d[j][i] = dist(withVec[i].vector, withVec[j].vector)
+const d = Array.from({ length: n }, () => new Array(n).fill(0))
+for (let i = 0; i < n; i += 1) {
+  for (let j = i + 1; j < n; j += 1) {
+    d[i][j] = dist(withVec[i].vector, withVec[j].vector)
+    d[j][i] = d[i][j]
+  }
+}
 
 console.log(`\n[input] ${totalS.toFixed(0)}s audio, ${n} local speaker units`)
 
@@ -146,14 +167,19 @@ const thresholdStop = () => {
   const linkage = (a, b) => {
     let sum = 0
     let cnt = 0
-    for (const i of members[a]) for (const j of members[b]) (sum += d[i][j]), (cnt += 1)
-    return cnt ? sum / cnt : Infinity
+    for (const i of members[a]) {
+      for (const j of members[b]) {
+        sum += d[i][j]
+        cnt += 1
+      }
+    }
+    return cnt ? sum / cnt : Number.POSITIVE_INFINITY
   }
   const mergeOnce = () => {
     let bi = -1
     let bj = -1
-    let best = Infinity
-    for (let x = 0; x < active.length; x += 1)
+    let best = Number.POSITIVE_INFINITY
+    for (let x = 0; x < active.length; x += 1) {
       for (let y = x + 1; y < active.length; y += 1) {
         const v = linkage(active[x], active[y])
         if (v < best) {
@@ -162,7 +188,10 @@ const thresholdStop = () => {
           bj = active[y]
         }
       }
-    if (bi < 0 || best > THRESHOLD) return false
+    }
+    if (bi < 0 || best > THRESHOLD) {
+      return false
+    }
     members[bi].push(...members[bj])
     members[bj] = []
     active.splice(active.indexOf(bj), 1)
@@ -176,9 +205,15 @@ const durOf = (idxs) => idxs.reduce((s, i) => s + withVec[i].sec, 0)
 const centroid = (idxs) => {
   const dim = withVec[idxs[0]].vector.length
   const c = new Array(dim).fill(0)
-  for (const i of idxs) for (let k = 0; k < dim; k += 1) c[k] += withVec[i].vector[k]
+  for (const i of idxs) {
+    for (let k = 0; k < dim; k += 1) {
+      c[k] += withVec[i].vector[k]
+    }
+  }
   let norm = 0
-  for (const x of c) norm += x * x
+  for (const x of c) {
+    norm += x * x
+  }
   norm = Math.sqrt(norm) || 1
   return c.map((x) => x / norm)
 }
@@ -187,8 +222,8 @@ const { active, members } = thresholdStop()
 const cl = active.map((id) => ({ idxs: [...members[id]], sec: durOf(members[id]) }))
 console.log(
   `[threshold stop] clusters=${cl.length} durations: ${cl
-    .map((c) => c.sec.toFixed(0) + 's')
-    .sort((a, b) => parseFloat(b) - parseFloat(a))
+    .map((c) => `${c.sec.toFixed(0)}s`)
+    .sort((a, b) => Number.parseFloat(b) - Number.parseFloat(a))
     .join(', ')}`
 )
 
@@ -205,7 +240,7 @@ const standalone = []
 for (const c of rest) {
   const cc = centroid(c.idxs)
   let bi = -1
-  let best = Infinity
+  let best = Number.POSITIVE_INFINITY
   keptCentroids.forEach((kc, i) => {
     const v = dist(kc, cc)
     if (v < best) {
@@ -213,38 +248,44 @@ for (const c of rest) {
       bi = i
     }
   })
-  if (bi >= 0 && best <= FOLD_DIST) kept[bi].idxs.push(...c.idxs)
-  else if (c.sec < SHORT_S) unknown += c.sec
-  else standalone.push(c)
+  if (bi >= 0 && best <= FOLD_DIST) {
+    kept[bi].idxs.push(...c.idxs)
+  } else if (c.sec < SHORT_S) {
+    unknown += c.sec
+  } else {
+    standalone.push(c)
+  }
 }
 kept = [...kept, ...standalone]
-kept.forEach((c) => (c.sec = durOf(c.idxs)))
+kept.forEach((c) => {
+  c.sec = durOf(c.idxs)
+})
 kept.sort((a, b) => b.sec - a.sec)
 console.log(
   `[pipeline result] foldThr=${foldThr.toFixed(1)}s speakers=${kept.length} durations: ${kept
-    .map((c) => c.sec.toFixed(0) + 's')
+    .map((c) => `${c.sec.toFixed(0)}s`)
     .join(', ')} unknown=${unknown.toFixed(0)}s`
 )
 const finalCentroids = kept.map((c) => centroid(c.idxs))
 console.log('[final centroid distances]')
-for (let i = 0; i < kept.length; i += 1)
+for (let i = 0; i < kept.length; i += 1) {
   console.log(
     `  K${i + 1}(${kept[i].sec.toFixed(0)}s): ` +
       finalCentroids
         .map((fc, j) => (j === i ? ' -- ' : dist(finalCentroids[i], fc).toFixed(2)))
         .join(' ')
   )
+}
 
 // Reference comparison on a 1s grid.
-if (!refPath || !fs.existsSync(refPath)) {
+if (!(refPath && fs.existsSync(refPath))) {
   console.log('\n(no reference txt given; skipped comparison)')
   process.exit(0)
 }
 const txt = fs.readFileSync(refPath, 'utf8')
 const re = /^Speaker (\d+) (\d{2}):(\d{2})(?::(\d{2}))?\s*$/gm
 const refTurns = []
-let m
-while ((m = re.exec(txt))) {
+for (const m of txt.matchAll(re)) {
   const h = m[4] ? +m[2] : 0
   const mm = m[4] ? +m[3] : +m[2]
   const ss = m[4] ? +m[4] : +m[3]
@@ -259,10 +300,16 @@ const T = Math.ceil(totalS)
 const ref = new Int8Array(T).fill(-1)
 for (let i = 0; i < refTurns.length; i += 1) {
   const end = i + 1 < refTurns.length ? refTurns[i + 1].t : T
-  for (let t = refTurns[i].t; t < Math.min(end, T); t += 1) ref[t] = refTurns[i].spk
+  for (let t = refTurns[i].t; t < Math.min(end, T); t += 1) {
+    ref[t] = refTurns[i].spk
+  }
 }
 const refDur = new Map()
-for (let t = 0; t < T; t += 1) if (ref[t] > 0) refDur.set(ref[t], (refDur.get(ref[t]) ?? 0) + 1)
+for (let t = 0; t < T; t += 1) {
+  if (ref[t] > 0) {
+    refDur.set(ref[t], (refDur.get(ref[t]) ?? 0) + 1)
+  }
+}
 console.log(
   `\n[reference] ${refSpeakers.length} speakers: ${refSpeakers
     .map((s) => `S${s}=${refDur.get(s) ?? 0}s`)
@@ -271,15 +318,20 @@ console.log(
 
 const ours = new Int8Array(T).fill(-1)
 kept.forEach((c, label) => {
-  for (const i of c.idxs)
-    for (const turn of withVec[i].turns)
-      for (let t = Math.floor(turn.start); t < Math.min(T, Math.ceil(turn.end)); t += 1)
+  for (const i of c.idxs) {
+    for (const turn of withVec[i].turns) {
+      for (let t = Math.floor(turn.start); t < Math.min(T, Math.ceil(turn.end)); t += 1) {
         ours[t] = label
+      }
+    }
+  }
 })
 
 const confusion = kept.map(() => new Map())
 for (let t = 0; t < T; t += 1) {
-  if (ours[t] < 0 || ref[t] < 0) continue
+  if (ours[t] < 0 || ref[t] < 0) {
+    continue
+  }
   const row = confusion[ours[t]]
   row.set(ref[t], (row.get(ref[t]) ?? 0) + 1)
 }
@@ -296,14 +348,20 @@ const assignBest = () => {
   const rec = (ri) => {
     if (ri === refSpeakers.length) {
       let score = 0
-      for (const [s, k] of chosen) score += confusion[k]?.get(s) ?? 0
-      if (score > best.score) best = { score, map: new Map(chosen) }
+      for (const [s, k] of chosen) {
+        score += confusion[k]?.get(s) ?? 0
+      }
+      if (score > best.score) {
+        best = { score, map: new Map(chosen) }
+      }
       return
     }
     const s = refSpeakers[ri]
     rec(ri + 1)
     for (let k = 0; k < K; k += 1) {
-      if ([...chosen.values()].includes(k)) continue
+      if ([...chosen.values()].includes(k)) {
+        continue
+      }
       chosen.set(s, k)
       rec(ri + 1)
       chosen.delete(s)
@@ -314,7 +372,11 @@ const assignBest = () => {
 }
 const { score, map } = assignBest()
 let joint = 0
-for (let t = 0; t < T; t += 1) if (ours[t] >= 0 && ref[t] >= 0) joint += 1
+for (let t = 0; t < T; t += 1) {
+  if (ours[t] >= 0 && ref[t] >= 0) {
+    joint += 1
+  }
+}
 console.log(
   `\n[compare] best mapping: ${[...(map ?? new Map())]
     .map(([s, k]) => `refS${s}->K${k + 1}`)

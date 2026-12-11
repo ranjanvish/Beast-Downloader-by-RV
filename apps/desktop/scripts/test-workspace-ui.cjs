@@ -12,14 +12,35 @@ async function main() {
   )
   const rows = tested.rows
     .filter((row) => row.status === 'completed')
-    .map((row) => ({ ...row, status: 'ready', filePath: row.filePath, error: undefined }))
+    .map((row) => ({
+      ...row,
+      status: 'ready',
+      filePath: row.kind === 'image' ? undefined : row.filePath,
+      error: undefined
+    }))
   const video = rows.find((row) => row.kind === 'video')
   video.options.start = ''
   video.options.end = ''
+  for (const row of rows) {
+    if (row.info && !row.info.thumbnail && !row.info.thumbnails?.length) {
+      row.options.imageUrl = ''
+    }
+    for (const format of row.info?.formats || []) {
+      format.filesize = undefined
+      format.filesize_approx = undefined
+    }
+  }
+  const image = rows.find((row) => row.kind === 'image')
+  image.image.width = 6000
+  image.image.height = 4000
+  image.image.variants = [{ url: `${image.image.url}?small=1`, width: 1280, height: 853 }]
   const sourceData = Object.fromEntries(
-    rows.map((row) => [row.id, { src: pathToFileURL(row.filePath).href, kind: row.kind }])
+    rows.map((row) => [
+      row.id,
+      { src: pathToFileURL(tested.rows.find((r) => r.id === row.id).filePath).href, kind: row.kind }
+    ])
   )
-  const posterFile = rows.find((row) => row.kind === 'image').filePath
+  const posterFile = tested.rows.find((row) => row.kind === 'image').filePath
   const poster = `data:image/png;base64,${fs.readFileSync(posterFile).toString('base64')}`
   const fixture = { rows, sourceData, poster }
   fs.writeFileSync(path.join(work, 'fixture.json'), JSON.stringify(fixture))
@@ -32,14 +53,16 @@ import { initSharedI18n } from ${JSON.stringify(path.join(root, 'packages/i18n/s
 import { validateMixedOptions } from ${JSON.stringify(path.join(root, 'apps/desktop/src/shared/mixed-download.ts'))};
 import i18n from 'i18next'; import { initReactI18next } from 'react-i18next';
 import fixture from './fixture.json';
-window.fixture=fixture; window.changes=[]; window.validateMixedOptions=validateMixedOptions;
+Object.defineProperty(document,'hidden',{get:()=>false});window.fixture=fixture; window.changes=[]; window.validateMixedOptions=validateMixedOptions;
 await initSharedI18n(i18n,initReactI18next);
 createRoot(document.getElementById('root')).render(<><header className="beast-hero"><h1>Beast Downloader <span className="text-primary">by RV</span></h1><p>Images, audio and video. One queue. Your settings.</p></header><AllInOneDownloads /></>);
 `
   )
   const mock = `export const ipcEvents={on:()=>()=>{},removeListener:()=>{}};
-export const ipcServices={images:{preview:async()=>window.fixture.poster,consumeImported:async()=>null},fs:{openFileLocation:async()=>{}},dialog:{selectDirectory:async()=>null},batch:{
+export const ipcServices={images:{metadata:async(url)=>({bytes:url.includes('?small=1')?2084583:38302202}),preview:async()=>window.fixture.poster,consumeImported:async()=>null},fs:{openFileLocation:async()=>{}},dialog:{selectDirectory:async()=>null},batch:{
+ formatSizes:async(id,ids)=>Object.fromEntries(ids.map(id=>[id,7654321])),
  snapshot:async()=>({items:structuredClone(window.fixture.rows),page:0,pages:1,total:3,filtered:3,counts:{ready:3},selected:3,downloadableSelected:3,paused:false,fetching:false,concurrency:3}),
+ changes:async()=>({token:crypto.randomUUID(),snapshot:{items:structuredClone(window.fixture.rows),page:0,pages:1,total:3,filtered:3,counts:{ready:3},selected:3,downloadableSelected:3,paused:false,fetching:false,concurrency:3}}),
  execute:async(action,body)=>{if(action==='patch'){const row=window.fixture.rows.find(r=>r.id===body.id);const options={...row.options,...body.patch};window.validateMixedOptions(row,options);row.options=options;window.changes.push(structuredClone(body.patch));return{changed:1}};return{}},
  preview:async(id)=>window.fixture.sourceData[id]
 }};`
@@ -51,7 +74,10 @@ export const ipcServices={images:{preview:async()=>window.fixture.poster,consume
     format: 'esm',
     jsx: 'automatic',
     loader: { '.css': 'empty' },
-    alias: { '@shared': path.join(root, 'apps/desktop/src/shared') },
+    alias: {
+      ...require('./workspace-test-aliases.cjs'),
+      '@shared': path.join(root, 'apps/desktop/src/shared')
+    },
     logLevel: 'silent',
     plugins: [
       {

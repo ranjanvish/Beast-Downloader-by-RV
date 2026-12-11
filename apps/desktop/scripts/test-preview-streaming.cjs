@@ -108,7 +108,7 @@ async function main() {
             contents: args.path.endsWith('download-library')
               ? 'exports.savedDownloadForPreview=async()=>undefined'
               : args.path.endsWith('mixed-batch-host')
-                ? 'exports.getMixedBatch=()=>({items:globalThis.previewFixture.saved})'
+                ? 'exports.getMixedBatch=()=>({items:globalThis.previewFixture.saved});exports.sizeInfo=async(url)=>globalThis.previewFixture.infoByUrl[url] || globalThis.previewFixture.info'
                 : 'exports.fetchVideoInfo=async(url)=>globalThis.previewFixture.infoByUrl[url] || globalThis.previewFixture.info'
           }))
         }

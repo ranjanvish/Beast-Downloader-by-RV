@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { chmodSync, mkdirSync, rmSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { log } from '@vidbee/logger/script'
 /**
  * Bundles the CLI as a single ESM file (`dist/index.mjs`) plus the
  * npm-bin shim (`dist/bin/vidbee.mjs`).
@@ -10,10 +14,6 @@
  * as an `optionalDependency` only when crash-recovery is wanted.
  */
 import { build } from 'esbuild'
-import { mkdirSync, chmodSync, rmSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { log } from '@vidbee/logger/script'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '..')

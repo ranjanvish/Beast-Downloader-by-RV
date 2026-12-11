@@ -1,6 +1,6 @@
 {
   "name": "beast-downloader",
-  "version": "3.1.26",
+  "version": "3.1.95",
   "description": "Free Windows video and audio downloader with language selection and clip trimming",
   "main": "./out/main/index.js",
   "author": "Ranjan Vishwakarma (RV)",

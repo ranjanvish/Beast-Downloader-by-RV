@@ -36,9 +36,7 @@ export interface BuildForwardedInputResult {
 
 const URL_REGEX = /^https?:\/\//i
 
-export function buildForwardedInput(
-  opts: BuildForwardedInputOptions
-): BuildForwardedInputResult {
+export function buildForwardedInput(opts: BuildForwardedInputOptions): BuildForwardedInputResult {
   const { args: sanitizedArgs, summary } = redactArgs(opts.argv)
   const url = guessUrl(opts.argv) ?? ''
   const outputHints = parseOutputHints(opts.argv)
@@ -68,9 +66,7 @@ export function buildForwardedInput(
 }
 
 function formatCommand(argv: readonly string[]): string {
-  return ['yt-dlp', ...argv]
-    .map((tok) => (needsShellQuote(tok) ? quote(tok) : tok))
-    .join(' ')
+  return ['yt-dlp', ...argv].map((tok) => (needsShellQuote(tok) ? quote(tok) : tok)).join(' ')
 }
 
 function needsShellQuote(tok: string): boolean {
@@ -88,10 +84,16 @@ function guessUrl(argv: readonly string[]): string | null {
   let last: string | null = null
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i]
-    if (!tok || tok.startsWith('-')) continue
+    if (!tok || tok.startsWith('-')) {
+      continue
+    }
     const prev = argv[i - 1]
-    if (prev !== undefined && prev.startsWith('-') && consumesValue(prev)) continue
-    if (URL_REGEX.test(tok)) last = tok
+    if (prev?.startsWith('-') && consumesValue(prev)) {
+      continue
+    }
+    if (URL_REGEX.test(tok)) {
+      last = tok
+    }
   }
   return last
 }
@@ -146,7 +148,9 @@ const VALUE_CONSUMING_FLAGS = new Set<string>([
 
 function consumesValue(flag: string): boolean {
   // Strip `=value` since `--foo=value` is one token and never consumes.
-  if (flag.includes('=')) return false
+  if (flag.includes('=')) {
+    return false
+  }
   return VALUE_CONSUMING_FLAGS.has(flag)
 }
 
@@ -160,11 +164,16 @@ function parseOutputHints(argv: readonly string[]): {
   let stdoutMode = false
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i]
-    if (tok === undefined) continue
+    if (tok === undefined) {
+      continue
+    }
     if (tok === '-o' || tok === '--output') {
       const v = argv[i + 1]
-      if (v === '-') stdoutMode = true
-      else if (v) outputTemplate = v
+      if (v === '-') {
+        stdoutMode = true
+      } else if (v) {
+        outputTemplate = v
+      }
       continue
     }
     if (tok === '-o-' || tok === '-o=-' || tok === '--output=-') {
@@ -181,12 +190,20 @@ function parseOutputHints(argv: readonly string[]): {
     }
     if (tok === '-P' || tok === '--paths') {
       const v = argv[i + 1]
-      if (v) paths.push(v)
+      if (v) {
+        paths.push(v)
+      }
     }
   }
   const out: { outputTemplate?: string; paths?: string[]; stdoutMode?: boolean } = {}
-  if (outputTemplate !== undefined) out.outputTemplate = outputTemplate
-  if (paths.length > 0) out.paths = paths
-  if (stdoutMode) out.stdoutMode = true
+  if (outputTemplate !== undefined) {
+    out.outputTemplate = outputTemplate
+  }
+  if (paths.length > 0) {
+    out.paths = paths
+  }
+  if (stdoutMode) {
+    out.stdoutMode = true
+  }
   return out
 }

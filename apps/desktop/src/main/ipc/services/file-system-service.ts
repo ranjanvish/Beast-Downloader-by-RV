@@ -8,6 +8,7 @@ import { embedArtifactImages } from '@shared/agent-markdown'
 import type { ShareCardPayload } from '@shared/types/share-card'
 import { BrowserWindow, clipboard, dialog, Notification, ShareMenu, shell } from 'electron'
 import { type IpcContext, IpcMethod, IpcService } from 'electron-ipc-decorator'
+import { isSafeExternalUrl } from '../../../shared/external-url-policy'
 import { getAgentChatStore } from '../../lib/agent-chat-store'
 import { readAgentArtifactImage } from '../../lib/agent-media'
 import { mediaFileDialogFilters } from '../../lib/import-local-media'
@@ -499,6 +500,9 @@ class FileSystemService extends IpcService {
 
   @IpcMethod()
   async openExternal(_context: IpcContext, url: string): Promise<boolean> {
+    if (!isSafeExternalUrl(url)) {
+      return false
+    }
     try {
       await shell.openExternal(url)
       return true

@@ -120,6 +120,8 @@ const buildTaskInput = (id: string, options: DownloadOptions): TaskInput => {
       audioFormat: options.audioFormat,
       audioBitrate: options.audioBitrate,
       editorCompatible: options.editorCompatible,
+      premiereEncoding: options.premiereEncoding,
+      mergeAsMp4: options.mergeAsMp4,
       maxShortEdge: options.maxShortEdge,
       audioFormatIds: options.audioFormatIds,
       startTime: options.startTime,

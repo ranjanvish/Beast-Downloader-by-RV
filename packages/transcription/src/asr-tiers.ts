@@ -1,3 +1,4 @@
+// biome-ignore-all lint/performance/noBarrelFile: Stable public package entry point; consumers import this documented API.
 export const ASR_TIER_IDS = [
   'minimal',
   'whisper-base',

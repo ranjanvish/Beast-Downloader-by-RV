@@ -17,11 +17,7 @@
  */
 
 import { findProbeFlag } from './probe-flags'
-import {
-  findReservedFlag,
-  isVidbeePrefixed,
-  type ReservedFlag
-} from './reserved-flags'
+import { findReservedFlag, isVidbeePrefixed, type ReservedFlag } from './reserved-flags'
 
 export interface VidbeeFlags {
   api?: string
@@ -60,11 +56,7 @@ export class ParseError extends Error {
   }
 }
 
-const PRIORITY_VALUES = new Set<VidbeeFlags['priority']>([
-  'user',
-  'subscription',
-  'background'
-])
+const PRIORITY_VALUES = new Set<VidbeeFlags['priority']>(['user', 'subscription', 'background'])
 const TARGET_VALUES = new Set<VidbeeFlags['target']>(['desktop', 'api', 'local'])
 
 export function parseArgv(argv: readonly string[]): ParsedArgv {
@@ -75,7 +67,9 @@ export function parseArgv(argv: readonly string[]): ParsedArgv {
 
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i]
-    if (tok === undefined) continue
+    if (tok === undefined) {
+      continue
+    }
 
     if (passthroughOnly) {
       yt.push(tok)
@@ -107,10 +101,7 @@ export function parseArgv(argv: readonly string[]): ParsedArgv {
       const inlineValue = eq === -1 ? null : tok.slice(eq + 1)
       const def = findReservedFlag(name)
       if (!def) {
-        throw new ParseError(
-          'UNKNOWN_VIDBEE_FLAG',
-          `unknown VidBee flag: ${name}`
-        )
+        throw new ParseError('UNKNOWN_VIDBEE_FLAG', `unknown VidBee flag: ${name}`)
       }
       const consumed = consumeReserved(flags, def, argv, i, inlineValue)
       i += consumed
@@ -130,10 +121,7 @@ export function parseArgv(argv: readonly string[]): ParsedArgv {
   const probeFlag = findProbeFlag(yt)
   const mode: 'probe' | 'download' = probeFlag === null ? 'download' : 'probe'
   if (mode === 'download' && hasStdoutOutput(yt)) {
-    throw new ParseError(
-      'STDOUT_OUTPUT_DISALLOWED',
-      '-o - is only allowed in probe mode'
-    )
+    throw new ParseError('STDOUT_OUTPUT_DISALLOWED', '-o - is only allowed in probe mode')
   }
 
   return { kind: 'ytdlp', flags, mode, ytArgs: yt, probeFlag }
@@ -160,10 +148,7 @@ function consumeReserved(
 ): number {
   if (def.kind === 'switch') {
     if (inlineValue !== null) {
-      throw new ParseError(
-        'UNEXPECTED_VALUE',
-        `${def.name} does not take a value`
-      )
+      throw new ParseError('UNEXPECTED_VALUE', `${def.name} does not take a value`)
     }
     applySwitch(flags, def.name)
     return 0
@@ -171,15 +156,15 @@ function consumeReserved(
   // value flag
   let value: string
   let consumed = 0
-  if (inlineValue !== null) {
-    value = inlineValue
-  } else {
+  if (inlineValue === null) {
     const next = argv[i + 1]
     if (next === undefined) {
       throw new ParseError('MISSING_VALUE', `${def.name} requires a value`)
     }
     value = next
     consumed = 1
+  } else {
+    value = inlineValue
   }
   applyValue(flags, def.name, value)
   return consumed
@@ -210,10 +195,7 @@ function applySwitch(flags: VidbeeFlags, name: string): void {
       flags.noAutostart = true
       break
     default:
-      throw new ParseError(
-        'UNKNOWN_VIDBEE_FLAG',
-        `unknown VidBee switch: ${name}`
-      )
+      throw new ParseError('UNKNOWN_VIDBEE_FLAG', `unknown VidBee switch: ${name}`)
   }
 }
 
@@ -249,7 +231,9 @@ function applyValue(flags: VidbeeFlags, name: string, value: string): void {
         )
       }
       flags.maxAttempts = n
-      if (n === 0) flags.noRetry = true
+      if (n === 0) {
+        flags.noRetry = true
+      }
       break
     }
     case '--vidbee-group-key':
@@ -270,10 +254,7 @@ function applyValue(flags: VidbeeFlags, name: string, value: string): void {
       flags.token = value
       break
     default:
-      throw new ParseError(
-        'UNKNOWN_VIDBEE_FLAG',
-        `unknown VidBee value flag: ${name}`
-      )
+      throw new ParseError('UNKNOWN_VIDBEE_FLAG', `unknown VidBee value flag: ${name}`)
   }
 }
 
@@ -285,7 +266,9 @@ function hasStdoutOutput(argv: readonly string[]): boolean {
   for (let i = 0; i < argv.length; i++) {
     const tok = argv[i]
     if (tok === '-o' || tok === '--output') {
-      if (argv[i + 1] === '-') return true
+      if (argv[i + 1] === '-') {
+        return true
+      }
     } else if (tok === '-o-' || tok === '--output=-' || tok === '-o=-') {
       return true
     }

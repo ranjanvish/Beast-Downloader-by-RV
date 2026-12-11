@@ -1,6 +1,6 @@
-# 🚀 Beast Downloader by RV (v3.1.26 Latest)
+# 🚀 Beast Downloader by RV (v3.1.95 Latest)
 
-Beast Downloader by RV is developed and maintained by **Ranjan Vishwakarma (RV)**, building on the VidBee project. RV’s v3.1.26 changes include staged MP4 publishing, download title cleanup, and exact format selection.
+Beast Downloader by RV is developed and maintained by **Ranjan Vishwakarma (RV)**, building on the VidBee project. Version 3.1.95 includes selectable audio formats, reliable queue controls, faster previews, automatic clip timing, source quality choices, and persistent download folders.
 
 
 <div align="center">
@@ -17,8 +17,8 @@ Beast Downloader by RV is developed and maintained by **Ranjan Vishwakarma (RV)*
   </p>
 
   <p>
-    <a href="https://github.com/ranjanvish/Beast-Downloader-by-RV/releases/download/v3.1.24/Beast-Downloader-by-RV-3.1.24-Setup.exe">
-      <img src="https://img.shields.io/badge/📥%20Download%20Installer-v3.1.24%20Windows%20x64%20(Setup.exe)-success?style=for-the-badge" alt="Download Windows Installer" />
+    <a href="https://github.com/ranjanvish/Beast-Downloader-by-RV/releases/download/v3.1.95/Beast-Downloader-by-RV-3.1.95-Setup.exe">
+      <img src="https://img.shields.io/badge/📥%20Download%20Installer-v3.1.95%20Windows%20x64%20(Setup.exe)-success?style=for-the-badge" alt="Download Windows Installer" />
     </a>
   </p>
 </div>
@@ -27,7 +27,7 @@ Beast Downloader by RV is developed and maintained by **Ranjan Vishwakarma (RV)*
 
 ## ⚡ Overview
 
-**Beast Downloader by RV (v3.1.26)** is a studio-grade media extraction, processing, and automation workstation built for video editors, AI creators, and media archivists. It combines raw multi-threaded downloading from 1000+ streaming and social platforms with on-device local AI speech recognition, loss-free video trimming, an autonomous **MCP Server & Agent Bridge**, and seamless Adobe Premiere Pro (RAVIX Studio) workflow handoffs.
+**Beast Downloader by RV (v3.1.95)** is a studio-grade media extraction, processing, and automation workstation built for video editors, AI creators, and media archivists. It combines raw multi-threaded downloading from 1000+ streaming and social platforms with on-device local AI speech recognition, loss-free video trimming, an autonomous **MCP Server & Agent Bridge**, and seamless Adobe Premiere Pro (RAVIX Studio) workflow handoffs.
 
 Built on modern **Electron 43**, **React 19**, **Tailwind CSS**, and **Drizzle SQLite**, Beast Downloader brings complete control over media extraction and analysis right to your desktop.
 

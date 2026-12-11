@@ -142,19 +142,6 @@ const offlineFetch = (): { calls: string[]; fetchImpl: typeof fetch } => {
   return { calls, fetchImpl }
 }
 
-const resolveTsx = (): string => {
-  const here = dirname(fileURLToPath(import.meta.url))
-  const candidates = [
-    join(here, '../../../node_modules/.pnpm/node_modules/.bin/tsx'),
-    join(here, '../../../node_modules/.bin/tsx')
-  ]
-  const found = candidates.find((candidate) => existsSync(candidate))
-  if (!found) {
-    throw new Error('tsx is required to spawn archive overlap processes')
-  }
-  return found
-}
-
 interface OverlapProcess {
   child: ChildProcessWithoutNullStreams
   done: Promise<{ code: number | null; stderr: string; stdout: string }>
@@ -169,8 +156,12 @@ const startOverlapProcess = (
   const stdout: Buffer[] = []
   const stderr: Buffer[] = []
   const child = spawn(
-    resolveTsx(),
-    [join(dirname(fileURLToPath(import.meta.url)), 'qwen3-archive-overlap-child.ts')],
+    process.execPath,
+    [
+      '--import',
+      import.meta.resolve('tsx'),
+      join(dirname(fileURLToPath(import.meta.url)), 'qwen3-archive-overlap-child.ts')
+    ],
     {
       env: {
         ...process.env,

@@ -1,15 +1,11 @@
-"use client";
+'use client'
 
-import {
-  forwardRef,
-  type ComponentPropsWithoutRef,
-  type ReactNode,
-} from "react";
-import { cn } from "./cn";
-import { useSurface, SurfaceProvider } from "./surface-context";
-import { surfaceClasses } from "./surface-classes";
+import type { ComponentPropsWithoutRef, ReactNode, Ref } from 'react'
+import { cn } from './cn'
+import { surfaceClasses } from './surface-classes'
+import { SurfaceProvider, useSurface } from './surface-context'
 
-interface ElevatedProps extends ComponentPropsWithoutRef<"div"> {
+interface ElevatedProps extends ComponentPropsWithoutRef<'div'> {
   /**
    * Steps above the current substrate.
    *
@@ -21,7 +17,7 @@ interface ElevatedProps extends ComponentPropsWithoutRef<"div"> {
    *   2 — dropdown / popover / select menu
    *   4 — dialog / modal
    */
-  offset: number;
+  offset: number
   /**
    * Override for the shadow level. Defaults to the computed surface level.
    *
@@ -30,27 +26,32 @@ interface ElevatedProps extends ComponentPropsWithoutRef<"div"> {
    * reads `shadow-surface-3` whether it opens on the page or inside a
    * dialog, even though its background tracks the substrate.
    */
-  shadowLevel?: number;
-  children?: ReactNode;
+  shadowLevel?: number
+  children?: ReactNode
 }
 
-const Elevated = forwardRef<HTMLDivElement, ElevatedProps>(
-  ({ offset, shadowLevel, className, children, ...props }, ref) => {
-    const substrate = useSurface();
-    const level = Math.min(substrate + offset, 8);
-    return (
-      <SurfaceProvider value={level}>
-        <div
-          ref={ref}
-          className={cn(surfaceClasses(level, shadowLevel ?? level), className)}
-          {...props}
-        >
-          {children}
-        </div>
-      </SurfaceProvider>
-    );
-  }
-);
-Elevated.displayName = "Elevated";
+const Elevated = ({
+  offset,
+  shadowLevel,
+  className,
+  children,
+  ref,
+  ...props
+}: ElevatedProps & { ref?: Ref<HTMLDivElement> }) => {
+  const substrate = useSurface()
+  const level = Math.min(substrate + offset, 8)
+  return (
+    <SurfaceProvider value={level}>
+      <div
+        className={cn(surfaceClasses(level, shadowLevel ?? level), className)}
+        ref={ref}
+        {...props}
+      >
+        {children}
+      </div>
+    </SurfaceProvider>
+  )
+}
+Elevated.displayName = 'Elevated'
 
-export { Elevated };
+export { Elevated }

@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path'
 
 const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 const REGISTRY_URL = 'https://registry.npmjs.org/@vidbee/cli/latest'
-const FETCH_TIMEOUT_MS = 5_000
+const FETCH_TIMEOUT_MS = 5000
 
 export interface UpgradeCheckInput {
   current: string
@@ -46,9 +46,7 @@ export interface UpgradeCheckResult {
   }
 }
 
-export async function checkUpgrade(
-  input: UpgradeCheckInput
-): Promise<UpgradeCheckResult> {
+export async function checkUpgrade(input: UpgradeCheckInput): Promise<UpgradeCheckResult> {
   const now = input.now ?? Date.now
   const cachePath = input.cachePath ?? defaultCachePath()
   const fetcher = input.fetchLatest ?? defaultFetchLatest
@@ -113,19 +111,14 @@ async function defaultFetchLatest(): Promise<{
   }
 }
 
-function readCache(
-  path: string
-): { version: string; fetchedAt: number } | null {
+function readCache(path: string): { version: string; fetchedAt: number } | null {
   try {
     const raw = readFileSync(path, 'utf-8')
     const parsed = JSON.parse(raw) as {
       version?: string
       fetchedAt?: number
     }
-    if (
-      typeof parsed.version === 'string' &&
-      typeof parsed.fetchedAt === 'number'
-    ) {
+    if (typeof parsed.version === 'string' && typeof parsed.fetchedAt === 'number') {
       return { version: parsed.version, fetchedAt: parsed.fetchedAt }
     }
   } catch {
@@ -134,10 +127,7 @@ function readCache(
   return null
 }
 
-function writeCache(
-  path: string,
-  payload: { version: string; fetchedAt: number }
-): void {
+function writeCache(path: string, payload: { version: string; fetchedAt: number }): void {
   try {
     mkdirSync(dirname(path), { recursive: true })
     writeFileSync(path, JSON.stringify(payload), 'utf-8')
@@ -172,10 +162,18 @@ export function compareSemver(a: string, b: string): number {
   for (let i = 0; i < Math.max(aParts.length, bParts.length); i++) {
     const av = aParts[i] ?? 0
     const bv = bParts[i] ?? 0
-    if (av !== bv) return av - bv
+    if (av !== bv) {
+      return av - bv
+    }
   }
-  if (aPre === bPre) return 0
-  if (aPre === '') return 1 // 0.1.0 > 0.1.0-rc.1
-  if (bPre === '') return -1
+  if (aPre === bPre) {
+    return 0
+  }
+  if (aPre === '') {
+    return 1 // 0.1.0 > 0.1.0-rc.1
+  }
+  if (bPre === '') {
+    return -1
+  }
   return aPre < bPre ? -1 : 1
 }

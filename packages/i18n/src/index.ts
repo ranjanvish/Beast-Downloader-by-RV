@@ -1,3 +1,6 @@
+// biome-ignore-all lint/performance/noBarrelFile: Stable public package entry point; consumers import this documented API.
+export { createI18nOptions, initSharedI18n } from './init'
+export type { LanguageCode, LanguageDefinition } from './languages'
 export {
   defaultLanguageCode,
   languageList,
@@ -5,7 +8,5 @@ export {
   normalizeLanguageCode,
   supportedLanguageCodes
 } from './languages'
-export type { LanguageCode, LanguageDefinition } from './languages'
-export { createI18nOptions, initSharedI18n } from './init'
-export { translationResources } from './resources'
 export type { TranslationDictionary } from './resources'
+export { translationResources } from './resources'

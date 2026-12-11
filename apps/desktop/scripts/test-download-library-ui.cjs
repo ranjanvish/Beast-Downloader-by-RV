@@ -29,7 +29,10 @@ async function main() {
     format: 'esm',
     jsx: 'automatic',
     loader: { '.css': 'empty' },
-    alias: { '@shared': path.join(root, 'apps/desktop/src/shared') },
+    alias: {
+      ...require('./workspace-test-aliases.cjs'),
+      '@shared': path.join(root, 'apps/desktop/src/shared')
+    },
     logLevel: 'silent',
     plugins: [
       {

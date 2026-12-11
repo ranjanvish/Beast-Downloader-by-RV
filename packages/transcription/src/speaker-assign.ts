@@ -369,10 +369,7 @@ const splitOversizedPiece = (text: string, durationMs: number): string[] => {
   return out.length > 0 ? out : [text]
 }
 
-const apportionWordless = (
-  segment: PipelineSegment,
-  pieces: readonly string[]
-): LabeledToken[] => {
+const apportionWordless = (segment: PipelineSegment, pieces: readonly string[]): LabeledToken[] => {
   const duration = Math.max(1, segment.endMs - segment.startMs)
   const totalWeight = pieces.reduce((sum, part) => sum + charCount(part), 0) || 1
   const tokens: LabeledToken[] = []

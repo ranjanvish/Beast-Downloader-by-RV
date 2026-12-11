@@ -8,3 +8,81 @@
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
+
+.rv-sky-switch {
+  -webkit-app-region: no-drag;
+  position: relative;
+  flex: 0 0 54px;
+  height: 26px;
+  margin-inline: auto 14px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #90b4ad;
+  border-radius: 20px;
+  background: linear-gradient(110deg, #acdcd6, #e2f1dc);
+  cursor: pointer;
+}
+.rv-sky-switch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 15% 30%, #fff 1px, transparent 1.5px),
+    radial-gradient(circle at 32% 60%, #bbdcd6 1px, transparent 1.5px),
+    radial-gradient(circle at 42% 22%, #fff 1px, transparent 1.5px),
+    linear-gradient(110deg, #162e47, #34506a);
+  transition: opacity 260ms ease;
+}
+.rv-sky-orb {
+  position: absolute;
+  inset: 2px auto auto 2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff3c6;
+  color: #895a10;
+  box-shadow: 0 1px 3px #153c4538;
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 250ms;
+}
+.rv-sky-orb svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity 220ms,
+    transform 300ms;
+}
+.rv-sky-moon {
+  opacity: 0;
+  transform: rotate(-40deg);
+}
+.rv-sky-switch[aria-checked="true"]::before {
+  opacity: 1;
+}
+.rv-sky-switch[aria-checked="true"] .rv-sky-orb {
+  transform: translateX(28px);
+  background: #e6f1fa;
+  color: #26405a;
+}
+.rv-sky-switch[aria-checked="true"] .rv-sky-sun {
+  opacity: 0;
+  transform: rotate(70deg);
+}
+.rv-sky-switch[aria-checked="true"] .rv-sky-moon {
+  opacity: 1;
+  transform: rotate(0);
+}
+.rv-sky-switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-sky-switch::before,
+  .rv-sky-orb,
+  .rv-sky-orb svg {
+    transition: none;
+  }
+}

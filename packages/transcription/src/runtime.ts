@@ -286,14 +286,10 @@ export const probeWorkerProvider = (
 ): Promise<SherpaProviderProbeResult> => {
   const timeoutMs = input.timeoutMs ?? 120_000
   return new Promise((resolve) => {
-    const child = spawn(
-      input.execPath,
-      [...(input.execArgv ?? []), input.workerScript],
-      {
-        env: input.env,
-        stdio: ['pipe', 'pipe', 'pipe']
-      }
-    )
+    const child = spawn(input.execPath, [...(input.execArgv ?? []), input.workerScript], {
+      env: input.env,
+      stdio: ['pipe', 'pipe', 'pipe']
+    })
     child.stdin?.on('error', () => {
       /* process error and close events own probe failure reporting */
     })

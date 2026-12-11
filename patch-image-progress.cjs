@@ -1,4 +1,12 @@
-const fs=require('node:fs');let p='apps/extension/lib/images.ts',s=fs.readFileSync(p,'utf8');const start=s.indexOf('export async function saveBlob('),end=s.indexOf('/** Store-only ZIP',start);s=s.slice(0,start)+`export async function saveBlob(blob: Blob, filename: string) {
+'use strict'
+const fs = require('node:fs')
+let p = 'apps/extension/lib/images.ts',
+  s = fs.readFileSync(p, 'utf8')
+const start = s.indexOf('export async function saveBlob('),
+  end = s.indexOf('/** Store-only ZIP', start)
+s =
+  s.slice(0, start) +
+  `export async function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   try {
     const id = await browser.downloads.download({ url, filename, conflictAction: 'uniquify', saveAs: false })
@@ -23,5 +31,23 @@ const fs=require('node:fs');let p='apps/extension/lib/images.ts',s=fs.readFileSy
     })
   } finally { URL.revokeObjectURL(url) }
 }
-`+s.slice(end);fs.writeFileSync(p,s);
-p='apps/extension/entrypoints/popup/App.tsx';s=fs.readFileSync(p,'utf8').replace("if(zip&&files.length)await saveBlob(await makeZip(files),'Beast Images/images-'+Date.now()+'.zip')", "if(zip&&files.length){try{await saveBlob(await makeZip(files),'Beast Images/images-'+Date.now()+'.zip')}catch(error){setFailed(urls);throw error}}");s=s.replace("const granted=await browser.permissions.request", "setMessage('Approve website access in your browser to continue.');const granted=await browser.permissions.request").replace('const allowed=await browser.permissions.request',"setMessage('Approve image-host access in your browser to continue.');const allowed=await browser.permissions.request");fs.writeFileSync(p,s);
+` +
+  s.slice(end)
+fs.writeFileSync(p, s)
+p = 'apps/extension/entrypoints/popup/App.tsx'
+s = fs
+  .readFileSync(p, 'utf8')
+  .replace(
+    "if(zip&&files.length)await saveBlob(await makeZip(files),'Beast Images/images-'+Date.now()+'.zip')",
+    "if(zip&&files.length){try{await saveBlob(await makeZip(files),'Beast Images/images-'+Date.now()+'.zip')}catch(error){setFailed(urls);throw error}}"
+  )
+s = s
+  .replace(
+    'const granted=await browser.permissions.request',
+    "setMessage('Approve website access in your browser to continue.');const granted=await browser.permissions.request"
+  )
+  .replace(
+    'const allowed=await browser.permissions.request',
+    "setMessage('Approve image-host access in your browser to continue.');const allowed=await browser.permissions.request"
+  )
+fs.writeFileSync(p, s)

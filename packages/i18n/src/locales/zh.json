@@ -1811,7 +1811,30 @@
     "apply": "应用到所选项目",
     "empty": "可添加少量链接或大型混合批次。选择和结果会自动保存。",
     "tagline": "图片、音频和视频。一个队列，自由设置。",
-    "library": "以前的视频和音频库"
+    "library": "以前的视频和音频库",
+    "clipboardFetch": "从剪贴板获取",
+    "pasteHint": "按 Ctrl+V 粘贴并获取链接",
+    "clipboardEmpty": "剪贴板为空。请先复制媒体链接。",
+    "clipboardDenied": "无法访问剪贴板。请在链接框中按 Ctrl+V 粘贴。",
+    "premiereEncoding": "Premiere 编码",
+    "encodingHint": "开启时将视频保存为 H.264 MP4、音频保存为 MP3。关闭时保留源编码。",
+    "queueSettings": "队列设置",
+    "concurrentHelp": "同时运行的下载数量。连接或电脑变慢时请调低。",
+    "simultaneousDownloads": "同时下载数量",
+    "bulkShort": "批量设置",
+    "quickAudio": "音频语言 / 配音",
+    "noAudioSource": "未提供音轨信息",
+    "removeHint": "从列表移除并停止正在进行的工作。已保存的文件会保留。",
+    "clearHint": "移除已完成及已取消的项目。已保存的文件会保留。",
+    "compact": {
+      "cancelSelected": "停止选中项"
+    },
+    "refresh": "刷新",
+    "refreshHint": "获取此项目的最新元数据、时长和可用格式",
+    "relinkHint": "停止正在进行的工作，并将源链接放回输入框",
+    "copyLink": "复制链接",
+    "linkCopied": "已复制",
+    "copyFailed": "复制失败"
   },
   "workspace": {
     "trim": "裁剪范围",
@@ -1846,5 +1869,22 @@
     "empty": "此分类暂无下载。",
     "previous": "上一页",
     "next": "下一页"
+  },
+  "previewEditor": {
+    "shortcuts": "空格：播放/暂停 · ←/→：5秒 · Shift + ←/→：10秒 · ↑/↓：音量 · M：静音",
+    "playSelection": "播放所选片段",
+    "markStart": "将此处设为起点",
+    "markEnd": "将此处设为终点",
+    "speed": "速度",
+    "seek": "视频播放位置",
+    "quality": "播放画质",
+    "downloadOnly": "仅供下载",
+    "fullscreen": "全屏",
+    "frameUnavailable": "无法预览视频帧"
+  },
+  "mediaSizes": {
+    "checking": "正在检查大小…",
+    "unknownSource": "服务器未提供字节大小",
+    "duringDownload": "下载时确定大小"
   }
 }

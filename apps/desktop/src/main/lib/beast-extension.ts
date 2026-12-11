@@ -1,15 +1,19 @@
 import { randomUUID } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { isIP } from 'node:net'
-import { BrowserWindow } from 'electron'
+import { join } from 'node:path'
+import { BrowserWindow, dialog } from 'electron'
 import { beastFilenameVariant, beastVideoSelector } from '../../shared/beast-download'
 import { isExtensionSourceUrl } from '../../shared/extension-source-url'
 import type { VideoInfo } from '../../shared/types'
+import { settingsManager } from '../settings'
 import { convertBeastImage } from './beast-image-converter'
+import { probeMedia } from './beast-media-probe'
 import { downloadEngine } from './download-facade'
 import { replyExtensionJson } from './extension-origin'
-import { importBrowserImages } from './image-downloads'
+import { imageFileType, importBrowserImages } from './image-downloads'
 import { getMixedBatch } from './mixed-batch-host'
 import { fetchVideoInfo } from './yt-dlp-info'
 
@@ -89,10 +93,67 @@ export async function handleBeastRequest(
         tickets.delete(key)
       }
     }
+    if (path.startsWith('/beast/save-file/')) {
+      const stem = decodeURIComponent(path.slice('/beast/save-file/'.length))
+      if (
+        !stem ||
+        Array.from(stem).length > 100 ||
+        // biome-ignore lint/suspicious/noControlCharactersInRegex: Windows filenames cannot contain control characters.
+        /[<>:"/\\|?*\x00-\x1f]|[ .]$/.test(stem) ||
+        /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(stem)
+      ) {
+        throw new Error('Invalid filename.')
+      }
+      const chunks: Buffer[] = []
+      let size = 0
+      for await (const chunk of req) {
+        size += chunk.length
+        if (size > 102 * 1024 * 1024) {
+          throw new Error('Request is too large.')
+        }
+        chunks.push(chunk)
+      }
+      const bytes = Buffer.concat(chunks)
+      const ext =
+        imageFileType(bytes) || (bytes.subarray(0, 4).toString('hex') === '504b0304' ? 'zip' : '')
+      if (!ext) {
+        throw new Error('Invalid image or archive.')
+      }
+      const folder = settingsManager.getAll().downloadPath
+      await mkdir(folder, { recursive: true })
+      for (let n = 0; n < 1000; n++) {
+        try {
+          await writeFile(join(folder, `${stem}${n ? ` (${n})` : ''}.${ext}`), bytes, {
+            flag: 'wx'
+          })
+          replyExtensionJson(res, 200, { folder })
+          return
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+            throw error
+          }
+        }
+      }
+      throw new Error('Choose an available filename.')
+    }
     const body = await readBody(
       req,
       path === '/beast/image' ? 29_000_000 : path === '/beast/images/import' ? 500_000 : 24_000
     )
+    if (path === '/beast/folder') {
+      if (body.choose === true) {
+        const result = await dialog.showOpenDialog({
+          title: 'Default Beast download folder',
+          defaultPath: settingsManager.getAll().downloadPath,
+          properties: ['openDirectory', 'createDirectory']
+        })
+        if (!result.canceled && result.filePaths[0]) {
+          settingsManager.set('downloadPath', result.filePaths[0])
+        }
+      }
+      replyExtensionJson(res, 200, { folder: settingsManager.getAll().downloadPath })
+      return
+    }
     if (path === '/beast/images/import') {
       replyExtensionJson(res, 200, { imported: importBrowserImages(body) })
       return
@@ -148,15 +209,50 @@ export async function handleBeastRequest(
           tbr: f.tbr,
           format_note: f.format_note,
           protocol: f.protocol,
-          filesize: f.filesize || f.filesize_approx
+          filesize: f.filesize,
+          filesize_approx: f.filesize_approx
         }))
       tickets.set(ticket, {
         url,
-        info: { id: info.id, title: info.title, duration: info.duration, formats },
+        info,
         expires: Date.now() + 5 * 60_000,
         origin
       })
-      replyExtensionJson(res, 200, { ticket, title: info.title, duration: info.duration, formats })
+      const thumbnails = (info.thumbnails || []).filter((t) => isExtensionSourceUrl(t.url))
+      const thumbnail =
+        info.thumbnail && isExtensionSourceUrl(info.thumbnail)
+          ? info.thumbnail
+          : thumbnails.at(-1)?.url
+      replyExtensionJson(res, 200, {
+        ticket,
+        title: info.title,
+        duration: info.duration,
+        formats,
+        thumbnail,
+        thumbnails: thumbnails.slice(-30).map(({ url, width, height }) => ({ url, width, height }))
+      })
+      return
+    }
+    if (path === '/beast/preflight') {
+      const item = typeof body.ticket === 'string' ? tickets.get(body.ticket) : undefined
+      if (!item || item.origin !== origin || item.expires < Date.now()) {
+        throw new Error('Selection expired. Analyze again.')
+      }
+      const ids = Array.isArray(body.ids) ? [...new Set(body.ids)].slice(0, 3) : []
+      const checks = await Promise.all(
+        ids.map(async (id) => {
+          const format = item.info.formats.find((f) => f.format_id === id)
+          if (!format?.url || (format.protocol && !['http', 'https'].includes(format.protocol))) {
+            return { id, available: false }
+          }
+          try {
+            return { id, ...(await probeMedia(format.url)) }
+          } catch {
+            return { id, available: false }
+          }
+        })
+      )
+      replyExtensionJson(res, 200, { checks })
       return
     }
     if (path !== '/beast/download') {
@@ -201,7 +297,7 @@ export async function handleBeastRequest(
       type === 'audio'
         ? audio?.format_id
         : video && audio
-          ? beastVideoSelector(video, audio)
+          ? beastVideoSelector(video, audio, info.formats)
           : video?.format_id
     if (!format) {
       throw new Error('Choose an available video and audio track.')

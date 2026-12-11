@@ -1811,7 +1811,30 @@
     "apply": "選択項目に適用",
     "empty": "少数のリンクも大量の混在リンクも追加できます。選択と結果は自動保存されます。",
     "tagline": "画像・音声・動画を一つのキューで。設定は自由。",
-    "library": "以前の動画・音声ライブラリ"
+    "library": "以前の動画・音声ライブラリ",
+    "clipboardFetch": "クリップボードから取得",
+    "pasteHint": "Ctrl+V でリンクを貼り付けて取得",
+    "clipboardEmpty": "クリップボードは空です。先にメディアのリンクをコピーしてください。",
+    "clipboardDenied": "クリップボードにアクセスできません。リンク欄に Ctrl+V で貼り付けてください。",
+    "premiereEncoding": "Premiere 用エンコード",
+    "encodingHint": "オン：動画を H.264 MP4、音声を MP3 で保存。オフ：元のエンコードを維持。",
+    "queueSettings": "キュー設定",
+    "concurrentHelp": "同時に実行するダウンロード数。接続やパソコンが重い場合は減らしてください。",
+    "simultaneousDownloads": "同時ダウンロード数",
+    "bulkShort": "一括設定",
+    "quickAudio": "音声言語 / 吹き替え",
+    "noAudioSource": "音声トラックの情報がありません",
+    "removeHint": "一覧から削除し、実行中の処理を停止します。保存済みのファイルは残ります。",
+    "clearHint": "完了・キャンセル済みの行を削除します。保存済みのファイルは残ります。",
+    "compact": {
+      "cancelSelected": "選択項目を停止"
+    },
+    "refresh": "更新",
+    "refreshHint": "この項目の最新のメタデータ、長さ、利用可能な形式を取得",
+    "relinkHint": "実行中の処理を停止して元のリンクを入力欄に戻す",
+    "copyLink": "リンクをコピー",
+    "linkCopied": "コピーしました",
+    "copyFailed": "コピーに失敗しました"
   },
   "workspace": {
     "trim": "切り抜き範囲",
@@ -1846,5 +1869,22 @@
     "empty": "この分類にはまだダウンロードがありません。",
     "previous": "前へ",
     "next": "次へ"
+  },
+  "previewEditor": {
+    "shortcuts": "スペース: 再生/一時停止 · ←/→: 5秒 · Shift + ←/→: 10秒 · ↑/↓: 音量 · M: ミュート",
+    "playSelection": "選択範囲を再生",
+    "markStart": "ここを開始位置に設定",
+    "markEnd": "ここを終了位置に設定",
+    "speed": "速度",
+    "seek": "動画の再生位置",
+    "quality": "再生画質",
+    "downloadOnly": "ダウンロードのみ",
+    "fullscreen": "全画面表示",
+    "frameUnavailable": "プレビューを利用できません"
+  },
+  "mediaSizes": {
+    "checking": "サイズを確認中…",
+    "unknownSource": "サーバーからバイト数が提供されませんでした",
+    "duringDownload": "ダウンロード中にサイズが判明します"
   }
 }

@@ -120,7 +120,7 @@ export function AgentChatMessageView({
   /** Copy only this message, leaving other replies and hidden reasoning out of the clipboard. */
   async function copy(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(message.text)
+      await ipcServices.app.copyText(message.text)
       toast.success(t('transcript.promptCopied'))
     } catch {
       toast.error(t('transcript.copyFailed'))

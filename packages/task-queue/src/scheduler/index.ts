@@ -1,7 +1,8 @@
-export { Scheduler } from './scheduler'
-export type { SchedulerOptions, SchedulerCallbacks } from './scheduler'
-export { RetryScheduler, computeBackoffMs } from './retry-scheduler'
+// biome-ignore-all lint/performance/noBarrelFile: Stable public package entry point; consumers import this documented API.
 export type {
-  RetrySchedulerOptions,
-  Clock
+  Clock,
+  RetrySchedulerOptions
 } from './retry-scheduler'
+export { computeBackoffMs, RetryScheduler } from './retry-scheduler'
+export type { SchedulerCallbacks, SchedulerOptions } from './scheduler'
+export { Scheduler } from './scheduler'

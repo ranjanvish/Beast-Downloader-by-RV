@@ -1,36 +1,37 @@
+// biome-ignore-all lint/performance/noBarrelFile: Stable public CLI entry point.
 // Public exports for in-process consumers and host adapters.
 // The CLI binary lives in ./bin.ts.
 
-export * from './parser'
-export * from './envelope'
-export * from './subcommands'
-export * from './transport'
-export { connect } from './transport/connect'
-export type { ConnectOptions, ConnectResult } from './transport/connect'
-export { AutomationClient, AutomationHttpError } from './transport/automation-client'
-export type { AutomationClientOptions, HandshakeResponse } from './transport/automation-client'
-export { readDescriptor, resolveDescriptorPath, isPidAlive } from './transport/descriptor'
-export type { DescriptorPayload, ReadDescriptorResult } from './transport/descriptor'
-export { ensureDesktopReady } from './transport/autostart'
-export type { AutostartOptions, AutostartResult } from './transport/autostart'
-export { createLocalClient } from './transport/local-client'
-export type { LocalClientOptions, LocalClientHandle } from './transport/local-client'
-export { redactArgs, redactText, REDACTED_PLACEHOLDER } from './parser/redact'
 export { buildForwardedInput } from './download/build-input'
-export { enqueueDownload } from './download/enqueue'
 export type { EnqueueOptions, EnqueueResult } from './download/enqueue'
-export { runProbe } from './download/probe'
+export { enqueueDownload } from './download/enqueue'
 export type { ProbeOptions, ProbeResult, ProbeSpawner, ProbeSpawnHandle } from './download/probe'
-export { run } from './runtime'
-export type { RunIO, RunResult } from './runtime'
-export {
-  readCliVersion,
-  checkUpgrade,
-  compareSemver,
-  defaultCachePath
-} from './local-info'
+export { runProbe } from './download/probe'
+export * from './envelope'
 export type {
   CliVersionInfo,
   UpgradeCheckInput,
   UpgradeCheckResult
 } from './local-info'
+export {
+  checkUpgrade,
+  compareSemver,
+  defaultCachePath,
+  readCliVersion
+} from './local-info'
+export * from './parser'
+export { REDACTED_PLACEHOLDER, redactArgs, redactText } from './parser/redact'
+export type { RunIO, RunResult } from './runtime'
+export { run } from './runtime'
+export * from './subcommands'
+export * from './transport'
+export type { AutomationClientOptions, HandshakeResponse } from './transport/automation-client'
+export { AutomationClient, AutomationHttpError } from './transport/automation-client'
+export type { AutostartOptions, AutostartResult } from './transport/autostart'
+export { ensureDesktopReady } from './transport/autostart'
+export type { ConnectOptions, ConnectResult } from './transport/connect'
+export { connect } from './transport/connect'
+export type { DescriptorPayload, ReadDescriptorResult } from './transport/descriptor'
+export { isPidAlive, readDescriptor, resolveDescriptorPath } from './transport/descriptor'
+export type { LocalClientHandle, LocalClientOptions } from './transport/local-client'
+export { createLocalClient } from './transport/local-client'

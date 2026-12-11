@@ -8,6 +8,7 @@ import {
 } from '@renderer/components/ui/card'
 import { ScrollArea } from '@renderer/components/ui/scroll-area'
 import { Textarea } from '@renderer/components/ui/textarea'
+import { ipcServices } from '@renderer/lib/ipc'
 import { logger } from '@renderer/lib/logger'
 import { AlertTriangle, Copy, Home, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
@@ -43,7 +44,7 @@ export function ErrorPage({ errorInfo, onReload, onGoHome }: ErrorPageProps) {
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(errorReport)
+      await ipcServices.app.copyText(errorReport)
       setCopied(true)
       toast.success(t('error.copySuccess'))
       setTimeout(() => setCopied(false), 2000)

@@ -244,7 +244,11 @@ export interface PcmWave {
  */
 export function readPcmWav(path: string): PcmWave {
   const buf = readFileSync(path)
-  if (buf.length < 44 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') {
+  if (
+    buf.length < 44 ||
+    buf.toString('ascii', 0, 4) !== 'RIFF' ||
+    buf.toString('ascii', 8, 12) !== 'WAVE'
+  ) {
     throw new Error(`not a wav file: ${path}`)
   }
   let offset = 12
@@ -276,7 +280,7 @@ export function readPcmWav(path: string): PcmWave {
     for (let i = 0; i < frames; i += 1) {
       let sum = 0
       for (let ch = 0; ch < channels; ch += 1) {
-        sum += data.readInt16LE((i * channels + ch) * 2) / 32768
+        sum += data.readInt16LE((i * channels + ch) * 2) / 32_768
       }
       samples[i] = sum / channels
     }

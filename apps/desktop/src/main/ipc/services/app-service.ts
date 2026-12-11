@@ -1,10 +1,12 @@
+import { readFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { YtDlpKernelStatus } from '@shared/types'
-import { app, BrowserWindow, clipboard, dialog } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, shell } from 'electron'
 import { type IpcContext, IpcMethod, IpcService } from 'electron-ipc-decorator'
 import { syncBeastCompanion } from '../../lib/beast-companion-sync'
 import { beastExtensionStatus } from '../../lib/beast-extension'
+import { companionInstallation } from '../../lib/companion-installation'
 import { ffmpegManager } from '../../lib/ffmpeg-manager'
 import { getYtDlpKernelService } from '../../lib/ytdlp-kernel-host'
 import { ytdlpManager } from '../../lib/ytdlp-manager'
@@ -15,8 +17,86 @@ class AppService extends IpcService {
   static readonly groupName = 'app'
 
   @IpcMethod()
-  getBeastExtensionStatus(_context: IpcContext) {
-    return beastExtensionStatus()
+  async componentVersion(_context: IpcContext, component: 'desktop' | 'engine' | 'extension') {
+    if (component === 'extension') {
+      const source = path.join(process.resourcesPath, 'browser-extension/manifest.json')
+      const destination = path.join(path.dirname(process.execPath), 'extension/manifest.json')
+      const latest: string = JSON.parse(await readFile(source, 'utf8')).version
+      const installed: string = await readFile(destination, 'utf8')
+        .then((raw) => JSON.parse(raw).version)
+        .catch(() => '')
+      return { installed, latest, available: latest !== installed }
+    }
+    if (component !== 'engine' && component !== 'desktop') {
+      throw new Error('Unknown component')
+    }
+    const engine = component === 'engine'
+    const installed = engine ? getYtDlpKernelService().getStatus().ytDlpVersion : app.getVersion()
+    if (!installed) {
+      throw new Error('Installed version unavailable')
+    }
+    const repo = engine ? 'yt-dlp/yt-dlp' : 'ranjanvish/Beast-Downloader-by-RV'
+    const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+      signal: AbortSignal.timeout(12_000)
+    })
+    if (!response.ok) {
+      throw new Error(
+        response.status === 404 ? 'No published release found' : 'Release check failed'
+      )
+    }
+    const latest = String((await response.json()).tag_name).replace(/^v/i, '')
+    if (!/^\d+(\.\d+)+$/.test(latest)) {
+      throw new Error('Unrecognized release version')
+    }
+    return {
+      installed,
+      latest,
+      available: latest.localeCompare(installed, 'en', { numeric: true }) > 0
+    }
+  }
+
+  @IpcMethod()
+  async refreshCompanion(_context: IpcContext) {
+    await syncBeastCompanion()
+  }
+
+  @IpcMethod()
+  async updateDownloadEngine(_context: IpcContext) {
+    const service = getYtDlpKernelService()
+    await service.checkForUpdates()
+    return service.getStatus().ytDlpVersion
+  }
+
+  @IpcMethod()
+  async getBeastExtensionStatus(_context: IpcContext, browser = '') {
+    return { ...beastExtensionStatus(), installation: await companionInstallation(browser) }
+  }
+
+  @IpcMethod()
+  readPasteText(_context: IpcContext): string {
+    return clipboard.readText()
+  }
+
+  @IpcMethod()
+  copyText(_context: IpcContext, text: string): void {
+    if (typeof text !== 'string') {
+      throw new Error('Invalid clipboard text')
+    }
+    clipboard.writeText(text)
+    if (clipboard.readText() !== text) {
+      throw new Error('Clipboard is busy')
+    }
+  }
+
+  @IpcMethod()
+  copyLink(_context: IpcContext, url: string): void {
+    if (typeof url !== 'string' || !url.trim()) {
+      throw new Error('Missing link')
+    }
+    clipboard.writeText(url)
+    if (clipboard.readText() !== url) {
+      throw new Error('Clipboard is busy')
+    }
   }
 
   @IpcMethod()
@@ -33,9 +113,19 @@ class AppService extends IpcService {
   }
 
   @IpcMethod()
-  async installBeastExtension(_context: IpcContext): Promise<string> {
+  async installBeastExtension(
+    _context: IpcContext,
+    action: 'copy' | 'open' = 'copy'
+  ): Promise<string> {
     const destination = await syncBeastCompanion()
-    clipboard.writeText(destination)
+    if (action === 'open') {
+      const error = await shell.openPath(destination)
+      if (error) {
+        throw new Error(error)
+      }
+    } else {
+      clipboard.writeText(destination)
+    }
     return destination
   }
 

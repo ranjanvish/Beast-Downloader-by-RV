@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-import { errorEnvelope, type ErrorEnvelope } from '../envelope'
+import { type ErrorEnvelope, errorEnvelope } from '../envelope'
 
 export interface DescriptorPayload {
   version: 1
@@ -44,16 +44,16 @@ export interface ResolveDescriptorOptions {
 const DIRNAME = 'VidBee'
 const DESCRIPTOR_FILE = 'automation.json'
 
-export function resolveDescriptorPath(
-  opts: ResolveDescriptorOptions = {}
-): string {
-  if (opts.pathOverride) return opts.pathOverride
+export function resolveDescriptorPath(opts: ResolveDescriptorOptions = {}): string {
+  if (opts.pathOverride) {
+    return opts.pathOverride
+  }
   const env = opts.env ?? process.env
   const envOverride =
-    opts.envOverride !== undefined
-      ? opts.envOverride
-      : env.VIDBEE_AUTOMATION_DESCRIPTOR?.trim()
-  if (envOverride && envOverride.length > 0) return envOverride
+    opts.envOverride === undefined ? env.VIDBEE_AUTOMATION_DESCRIPTOR?.trim() : opts.envOverride
+  if (envOverride && envOverride.length > 0) {
+    return envOverride
+  }
 
   const platform = opts.platform ?? process.platform
   const home = (opts.homedir ?? homedir)()
@@ -75,9 +75,7 @@ export type ReadDescriptorResult =
   | { ok: true; descriptor: DescriptorPayload; path: string }
   | { ok: false; envelope: ErrorEnvelope; path: string }
 
-export function readDescriptor(
-  opts: ResolveDescriptorOptions = {}
-): ReadDescriptorResult {
+export function readDescriptor(opts: ResolveDescriptorOptions = {}): ReadDescriptorResult {
   const path = resolveDescriptorPath(opts)
   const exists = opts.exists ?? existsSync
   const read = opts.readFile ?? ((p: string) => readFileSync(p, 'utf-8'))
@@ -85,11 +83,9 @@ export function readDescriptor(
     return {
       ok: false,
       path,
-      envelope: errorEnvelope(
-        'DESKTOP_NOT_READY',
-        `automation descriptor not found at ${path}`,
-        { path }
-      )
+      envelope: errorEnvelope('DESKTOP_NOT_READY', `automation descriptor not found at ${path}`, {
+        path
+      })
     }
   }
   let parsed: unknown
@@ -119,9 +115,7 @@ export function readDescriptor(
 
 function validateDescriptor(
   value: unknown
-):
-  | { ok: true; value: DescriptorPayload }
-  | { ok: false; reason: string } {
+): { ok: true; value: DescriptorPayload } | { ok: false; reason: string } {
   if (typeof value !== 'object' || value === null) {
     return { ok: false, reason: 'descriptor is not a JSON object' }
   }

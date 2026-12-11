@@ -15,9 +15,54 @@ import { scopedLoggers } from '../utils/logger'
 import { downloadEngine, prepareDownloadTaskInput } from './download-facade'
 import { recordSavedImage } from './download-library-store'
 import { saveImages, scanImages } from './image-downloads'
+import { formatSizes } from './media-size-cache'
 import { MixedBatch } from './mixed-batch'
 import { getDesktopTaskQueue, startDesktopTaskQueue } from './task-queue-host'
 import { fetchPlaylistInfo, fetchVideoInfo } from './yt-dlp-info'
+
+const sizeMetadata = new Map<string, { expires: number; info: Promise<VideoInfo> }>()
+let pendingSizeRefresh = Promise.resolve()
+export function sizeInfo(url: string, refresh = false) {
+  const current = sizeMetadata.get(url)
+  if (!refresh && current && current.expires > Date.now()) {
+    return current.info
+  }
+  // Reopening saved rows must not launch an extractor process for every row at once.
+  const info = refresh ? fetchVideoInfo(url) : pendingSizeRefresh.then(() => fetchVideoInfo(url))
+  if (!refresh) {
+    pendingSizeRefresh = info.then(
+      () => {},
+      () => {}
+    )
+  }
+  if (sizeMetadata.size >= 32) {
+    sizeMetadata.delete(sizeMetadata.keys().next().value || '')
+  }
+  const record = { expires: Number.POSITIVE_INFINITY, info }
+  sizeMetadata.set(url, record)
+  void info.then(
+    () => {
+      record.expires = Date.now() + 240_000
+    },
+    () => {}
+  )
+  void info.catch(() => {
+    if (sizeMetadata.get(url)?.info === info) {
+      sizeMetadata.delete(url)
+    }
+  })
+  return info
+}
+
+export async function mixedFormatSizes(id: string, ids: string[]) {
+  const row = getMixedBatch().items.find((item) => item.id === id)
+  if (!(row?.info && Array.isArray(ids))) {
+    return {}
+  }
+  const allowed = new Set(row.info.formats.map((f) => f.format_id))
+  const selected = ids.filter((id) => allowed.has(id)).slice(0, 8)
+  return selected.length ? formatSizes(await sizeInfo(row.sourceUrl), selected) : {}
+}
 
 let workspace: MixedBatch | undefined
 let storageError: string | undefined
@@ -45,6 +90,8 @@ function chooserInfo(info: VideoInfo): VideoInfo {
       filesize: f.filesize,
       filesize_approx: f.filesize_approx,
       format_note: f.format_note,
+      protocol: f.protocol,
+      abr: f.abr,
       tbr: f.tbr
     }))
   }
@@ -55,11 +102,13 @@ export function getMixedBatch(): MixedBatch {
     return workspace
   }
   const file = path.join(app.getPath('userData'), 'mixed-download-workspace.json')
+  let premiereEncoding = true
   let saved: MixedEntry[] = []
   try {
     if (existsSync(file)) {
       const data = JSON.parse(readFileSync(file, 'utf8'))
       if (data.version === 1 && Array.isArray(data.items)) {
+        premiereEncoding = data.premiereEncoding !== false
         saved = data.items
       }
     }
@@ -72,7 +121,14 @@ export function getMixedBatch(): MixedBatch {
     }
     try {
       mkdirSync(path.dirname(file), { recursive: true })
-      writeFileSync(`${file}.next`, JSON.stringify({ version: 1, items: workspace.items }))
+      writeFileSync(
+        `${file}.next`,
+        JSON.stringify({
+          version: 1,
+          premiereEncoding: workspace.premiereEncoding,
+          items: workspace.items
+        })
+      )
       renameSync(`${file}.next`, file)
       storageError = undefined
     } catch (error) {
@@ -88,11 +144,14 @@ export function getMixedBatch(): MixedBatch {
     .catch((error) => scopedLoggers.download.warn('Mixed queue initialization failed', error))
   workspace = new MixedBatch(
     {
-      videoInfo: async (url) => chooserInfo(await fetchVideoInfo(url)),
+      videoInfo: async (url) => chooserInfo(await sizeInfo(url, true)),
       playlist: fetchPlaylistInfo,
       images: scanImages,
-      saveImage: async (item) => {
+      saveImage: async (item, checkpoint, onProgress, signal) => {
         let result = await saveImages({
+          checkpoint,
+          signal,
+          onProgress,
           images: [{ url: item.options.imageUrl, title: item.title }],
           pageUrl: item.pageUrl,
           output: item.options.imageOutput,
@@ -117,6 +176,9 @@ export function getMixedBatch(): MixedBatch {
             .slice(0, 10)
           for (const candidate of candidates) {
             result = await saveImages({
+              checkpoint,
+              signal,
+              onProgress,
               images: [{ url: candidate.url, title: item.title }],
               pageUrl: item.pageUrl,
               output: item.options.imageOutput,
@@ -138,7 +200,7 @@ export function getMixedBatch(): MixedBatch {
         const id = randomUUID()
         downloadEngine.restoreActiveDownloads()
         const input = await prepareDownloadTaskInput(id, {
-          ...mixedMediaOptions(item),
+          ...mixedMediaOptions(item, workspace?.premiereEncoding ?? true),
           downloadSubs: false
         })
         await getDesktopTaskQueue().add({ id, input, priority: 0, maxAttempts: 3 })
@@ -161,6 +223,9 @@ export function getMixedBatch(): MixedBatch {
       cancelMedia: async (id) => {
         await getDesktopTaskQueue().cancel(id)
       },
+      pauseMedia: async (id) => {
+        await getDesktopTaskQueue().pause(id, 'user')
+      },
       resumeMedia: async (id) => {
         await getDesktopTaskQueue().resume(id)
       },
@@ -176,6 +241,7 @@ export function getMixedBatch(): MixedBatch {
     },
     saved
   )
+  workspace.premiereEncoding = premiereEncoding
   for (const row of saved) {
     if (row.kind === 'image' && row.status === 'completed' && row.filePath) {
       recordSavedImage(row.options.imageUrl || row.sourceUrl, row.filePath, row.title)
@@ -189,6 +255,11 @@ export function getMixedBatch(): MixedBatch {
     workspace?.dispose()
   })
   return workspace
+}
+
+export function mixedBatchToken() {
+  const batch = getMixedBatch()
+  return [batch.revision, batch.paused, batch.concurrency, storageError].join('|')
 }
 
 export function mixedBatchSnapshot(page = 0, query = '', status = 'all') {
@@ -223,15 +294,14 @@ export async function executeMixedBatch(
     case 'start':
       return batch.start(ids)
     case 'pause':
-      batch.paused = body.paused !== false
-      return { paused: batch.paused }
+      return batch.pauseItems(body.paused !== false, ids)
     case 'retry':
       return batch.retry()
     case 'cancel':
       await batch.cancel(ids || batch.items.filter((item) => item.selected).map((item) => item.id))
       return { cancelled: true }
     case 'remove':
-      batch.remove(
+      await batch.remove(
         body.finished
           ? batch.items
               .filter((row) => ['completed', 'cancelled'].includes(row.status))
@@ -246,6 +316,12 @@ export async function executeMixedBatch(
       return { duplicated: true }
     case 'importImages':
       return batch.importImages(body.scan as ImageScan)
+    case 'premiereEncoding':
+      if (typeof body.enabled !== 'boolean') {
+        throw new Error('Invalid encoding preference')
+      }
+      batch.setPremiereEncoding(body.enabled)
+      return { enabled: batch.premiereEncoding }
     case 'concurrency': {
       const count = Number(body.count)
       if (!Number.isInteger(count) || count < 1 || count > 8) {

@@ -387,13 +387,8 @@ export function DownloadItem({
       return
     }
 
-    if (!navigator.clipboard?.writeText) {
-      toast.error(t('notifications.copyFailed'))
-      return
-    }
-
     try {
-      await navigator.clipboard.writeText(download.url)
+      await ipcServices.app.copyLink(download.url)
       toast.success(t('notifications.urlCopied'))
     } catch (error) {
       logger.error('Failed to copy link:', error)

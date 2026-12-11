@@ -16,22 +16,27 @@ import { convertBeastImage } from './beast-image-converter'
 import { recordSavedImage } from './download-library-store'
 import { parseImagePage } from './image-page-parser'
 
-const MAX_BYTES = 20 * 1024 * 1024
+const MAX_BYTES = 128 * 1024 * 1024
+const MAX_PAGE_BYTES = 20 * 1024 * 1024
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Reject control characters in Windows filenames.
 const UNSAFE_FILENAME = /[<>:"/\\|?*\x00-\x1f]/g
 let imported: ImageScan | null = null
-let saving = false
+let imageSaves: Promise<void> = Promise.resolve()
 
 export async function readPublicImageResource(
   value: string,
   referer?: string,
-  maxBytes = MAX_BYTES
+  maxBytes = MAX_BYTES,
+  checkpoint?: () => Promise<void>,
+  onProgress?: (percent: number) => void,
+  signal?: AbortSignal
 ) {
   let current = value
   for (let redirects = 0; redirects <= 5; redirects++) {
     if (!isExtensionSourceUrl(current)) {
       throw new Error('Enter a public HTTP or HTTPS image or webpage URL.')
     }
+    signal?.throwIfAborted()
     const url = new URL(current)
     const addresses = await lookup(url.hostname, { all: true })
     if (
@@ -67,7 +72,11 @@ export async function readPublicImageResource(
       const request = (url.protocol === 'https:' ? httpsRequest : httpRequest)(
         url,
         {
-          signal: AbortSignal.timeout(30_000),
+          signal: checkpoint
+            ? signal
+            : signal
+              ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+              : AbortSignal.timeout(30_000),
           family: address.family,
           lookup: (_host, _options, callback) => callback(null, address.address, address.family),
           headers: {
@@ -97,20 +106,46 @@ export async function readPublicImageResource(
             )
             return
           }
+          const resourceLimit =
+            mime === 'text/html' || mime === 'application/xhtml+xml'
+              ? Math.min(maxBytes, MAX_PAGE_BYTES)
+              : maxBytes
+          const length = Number(response.headers['content-length'])
           const chunks: Buffer[] = []
           let size = 0
           response.on('data', (chunk: Buffer) => {
+            if (checkpoint) {
+              response.pause()
+              request.setTimeout(0)
+              void checkpoint().then(
+                () => {
+                  request.setTimeout(30_000)
+                  response.resume()
+                },
+                (error) => request.destroy(error)
+              )
+            }
             size += chunk.length
-            if (size > maxBytes) {
-              request.destroy(new Error('This image or page exceeds the 20 MB limit.'))
+            if (size > resourceLimit) {
+              request.destroy(
+                new Error(
+                  `This image or page exceeds the ${Math.round(resourceLimit / 1024 / 1024)} MB limit.`
+                )
+              )
               return
             }
             chunks.push(chunk)
+            if (Number.isSafeInteger(length) && length > 0) {
+              onProgress?.(Math.min(100, (size / length) * 100))
+            }
           })
           response.on('error', reject)
           response.on('end', () => resolve({ status, mime, bytes: Buffer.concat(chunks) }))
         }
       )
+      if (checkpoint) {
+        request.setTimeout(30_000, () => request.destroy(new Error('Image server timed out.')))
+      }
       request.on('error', reject)
       request.end()
     })
@@ -279,10 +314,10 @@ export async function saveImages(options: {
   pageUrl?: string
   output: ImageOutput
   directory?: string
+  checkpoint?: () => Promise<void>
+  onProgress?: (percent: number) => void
+  signal?: AbortSignal
 }): Promise<ImageSaveResult> {
-  if (saving) {
-    throw new Error('Another image batch is still downloading.')
-  }
   if (!(Array.isArray(options.images) && options.images.length) || options.images.length > 100) {
     throw new Error('Choose between 1 and 100 images.')
   }
@@ -305,12 +340,26 @@ export async function saveImages(options: {
     throw new Error('Choose an absolute download folder.')
   }
   const result: ImageSaveResult = { saved: [], failed: [], directory }
-  saving = true
+  const previous = imageSaves
+  let release!: () => void
+  imageSaves = new Promise((resolve) => {
+    release = resolve
+  })
+  await previous
   try {
+    options.signal?.throwIfAborted()
     await mkdir(directory, { recursive: true })
     for (const image of options.images) {
       try {
-        const response = await readPublicImageResource(image.url, options.pageUrl)
+        await options.checkpoint?.()
+        const response = await readPublicImageResource(
+          image.url,
+          options.pageUrl,
+          MAX_BYTES,
+          options.checkpoint,
+          options.onProgress,
+          options.signal
+        )
         const sourceType = imageFileType(response.bytes)
         if (!sourceType) {
           throw new Error('The server returned a page or an unsupported file instead of an image.')
@@ -354,6 +403,8 @@ export async function saveImages(options: {
         for (let suffix = 0; suffix < 1000; suffix++) {
           const target = path.join(directory, `${name}${suffix ? ` (${suffix})` : ''}.${ext}`)
           try {
+            await options.checkpoint?.()
+            options.signal?.throwIfAborted()
             await writeFile(target, bytes, { flag: 'wx' })
             savedPath = target
             break
@@ -376,7 +427,7 @@ export async function saveImages(options: {
       }
     }
   } finally {
-    saving = false
+    release()
   }
   return result
 }

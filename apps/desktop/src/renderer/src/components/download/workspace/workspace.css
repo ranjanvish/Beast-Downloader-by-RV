@@ -232,3 +232,890 @@
 .beast-default-folder button:hover {
   border-color: var(--ring);
 }
+
+.beast-workspace [data-ui="queue-actions"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  overflow: visible;
+  padding: 3px;
+}
+.beast-workspace [data-ui="queue-actions"] > :is(button, label),
+.bulk-switch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 7px 8px;
+  min-height: 32px;
+  border-radius: 8px;
+}
+.beast-workspace [data-ui="queue-actions"] svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.beast-workspace [data-ui="queue-actions"] label:focus-within {
+  outline: 2px solid var(--primary);
+}
+.bulk-switch {
+  display: inline-flex;
+  gap: 3px;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  border-radius: 10px;
+  padding: 3px;
+  margin-top: 16px;
+}
+.bulk-switch button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.queue-link-box {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+}
+.queue-link-box textarea {
+  border: 0;
+  border-radius: 0;
+  display: block;
+}
+.queue-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.queue-settings {
+  margin-left: auto;
+  position: relative;
+}
+.queue-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.queue-settings > div {
+  position: absolute;
+  right: 0;
+  bottom: 28px;
+  z-index: 20;
+  width: 260px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 8px 24px #0002;
+}
+.queue-settings p {
+  margin-bottom: 12px;
+  color: var(--muted-foreground);
+}
+@media (max-width: 600px) {
+  .queue-summary {
+    gap: 8px;
+  }
+}
+
+/* Compact paste action and anchored bulk controls. */
+.queue-clipboard-button {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 5px #0001;
+  transition:
+    filter 150ms,
+    transform 150ms;
+}
+.queue-clipboard-button:hover {
+  filter: brightness(1.1);
+}
+.queue-clipboard-button:active {
+  transform: translateY(1px);
+}
+.queue-link-box textarea {
+  padding-right: 220px;
+  min-height: 220px;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: Component and responsive overrides intentionally follow base styles in this cascade. */
+[data-ui="queue-actions"] {
+  position: relative;
+}
+.queue-bulk-menu {
+  position: static;
+}
+.queue-bulk-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: background 150ms;
+}
+.queue-bulk-trigger::-webkit-details-marker {
+  display: none;
+}
+.queue-bulk-menu[open] > .queue-bulk-trigger {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.queue-bulk-menu[open] > .queue-bulk-trigger svg:last-child {
+  transform: rotate(180deg);
+}
+.queue-bulk-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: min(900px, 100%);
+  max-height: 60vh;
+  overflow: auto;
+  z-index: 40;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 12px 36px #0002;
+  animation: bulkReveal 160ms ease-out;
+}
+.queue-bulk-panel button,
+.queue-bulk-panel select {
+  font-size: 13px;
+}
+.queue-bulk-panel > button {
+  margin-top: 14px;
+}
+@keyframes bulkReveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .queue-bulk-panel {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  .queue-link-box textarea {
+    padding-right: 16px;
+    padding-top: 60px;
+  }
+  .queue-bulk-panel {
+    padding: 14px;
+    max-height: 55vh;
+  }
+}
+
+.queue-bulk-menu {
+  flex: none;
+}
+.queue-bulk-trigger {
+  min-height: 32px;
+  padding: 7px 8px;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.queue-bulk-trigger:focus-visible,
+.queue-clipboard-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.quick-download-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.quick-quality label {
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+.quick-trim {
+  grid-column: 1 / -1;
+}
+.quick-row-actions {
+  display: flex;
+  align-items: center;
+}
+.quick-row-actions button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Compact quick controls; full controls remain in the details panel. */
+.quick-download-controls {
+  gap: 8px;
+  padding-top: 9px;
+  margin-top: 9px;
+  align-items: end;
+}
+.quick-quality {
+  min-width: 0;
+}
+.quick-quality.has-dubbing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.quick-quality label {
+  min-width: 0;
+  font-size: 11px;
+  gap: 3px;
+}
+.quick-download-controls .beast-field {
+  min-height: 32px;
+  height: 32px;
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 8px;
+  min-width: 0;
+  width: 100%;
+}
+.quick-row-actions button {
+  height: 32px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  gap: 5px;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: Component and responsive overrides intentionally follow base styles in this cascade. */
+.quick-row-actions svg {
+  width: 14px;
+  height: 14px;
+}
+.quick-trim {
+  min-width: 0;
+}
+.quick-trim .beast-trim {
+  padding: 8px 10px;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.quick-trim .beast-trim > div:first-child {
+  gap: 6px;
+}
+.quick-trim h4 {
+  font-size: 12px;
+}
+.quick-trim .beast-trim > small {
+  font-size: 11px;
+  text-align: right;
+  align-self: center;
+}
+.quick-trim .beast-trim > div.mt-3 {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  gap: 12px;
+}
+.quick-trim label {
+  font-size: 11px;
+}
+.quick-trim label > :not(:last-child) {
+  margin-bottom: 3px;
+}
+.quick-trim label > :not(:first-child) {
+  margin-top: 3px;
+}
+.quick-trim .beast-range {
+  min-height: 16px;
+  height: 16px;
+  margin-top: 3px;
+}
+.quick-trim .beast-trim-track {
+  grid-column: 1 / -1;
+  height: 3px;
+  margin-top: 2px;
+}
+.quick-trim .beast-trim > div:last-child {
+  grid-column: 1 / -1;
+  margin-top: 0;
+  font-size: 10px;
+  gap: 4px;
+}
+.quick-trim .beast-trim > div:last-child button {
+  padding: 3px 8px;
+  font-size: 10px;
+}
+.beast-item-summary .beast-preview-tile {
+  width: 72px;
+  height: 48px;
+}
+.beast-preview-play {
+  width: 25px;
+  height: 25px;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: Component and responsive overrides intentionally follow base styles in this cascade. */
+.beast-preview-play svg {
+  width: 14px;
+  height: 14px;
+}
+.beast-item-summary {
+  gap: 12px;
+}
+.beast-item-summary h3 {
+  font-size: 14px;
+}
+.beast-media-card {
+  padding: 12px;
+}
+@media (max-width: 640px) {
+  .quick-quality.has-dubbing {
+    grid-template-columns: 1fr;
+  }
+  .quick-download-controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .quick-trim .beast-trim {
+    grid-template-columns: 1fr;
+  }
+  .quick-trim .beast-trim > small {
+    text-align: left;
+  }
+  .quick-trim .beast-trim > div.mt-3 {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}
+
+.beast-media-card {
+  position: relative;
+}
+.beast-media-card .beast-item-summary {
+  padding-right: 24px;
+}
+.beast-row-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  transition:
+    background 140ms,
+    color 140ms;
+  z-index: 1;
+}
+.beast-row-remove:hover {
+  color: #b42318;
+  background: #fee4e2;
+  border-color: #fda29b;
+}
+.beast-row-remove:focus-visible {
+  outline: 2px solid #b42318;
+  outline-offset: 2px;
+}
+.beast-row-remove:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+.queue-stop-button:not(:disabled) {
+  color: #a15c08;
+  border-color: #e7c797;
+}
+.queue-clear-button:not(:disabled) {
+  color: #b42318;
+  border-color: #efc5c1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .beast-row-remove {
+    transition: none;
+  }
+}
+
+/* Dense controls retain readable text and keyboard focus. */
+.beast-media-card .beast-field {
+  min-height: 30px;
+  height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.beast-media-card fieldset {
+  gap: 8px;
+}
+.beast-media-card fieldset > div.rounded-xl {
+  padding: 8px;
+  gap: 7px;
+}
+.beast-media-card h4 {
+  font-size: 13px;
+}
+.beast-media-card .beast-trim {
+  padding: 8px;
+}
+.beast-media-card .beast-trim > div.mt-3 {
+  margin-top: 5px;
+  gap: 10px;
+}
+.beast-media-card .beast-range {
+  height: 14px;
+  min-height: 14px;
+}
+.beast-media-card .beast-trim-track {
+  height: 3px;
+  margin-top: 4px;
+}
+.beast-media-card .beast-trim > div:last-child {
+  margin-top: 4px;
+  font-size: 10px;
+}
+.beast-media-card [data-ui="clip-builder"] {
+  padding: 9px;
+  font-size: 12px;
+}
+.beast-media-card [data-ui="clip-builder"] > div.mt-3 {
+  max-height: 440px;
+  overflow: auto;
+  padding-right: 3px;
+}
+.beast-item-details[open] ~ .quick-download-controls {
+  display: none;
+}
+.beast-media-card > .quick-download-controls {
+  gap: 6px 10px;
+}
+.beast-media-card > .quick-download-controls .quick-trim .beast-trim {
+  display: block;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.beast-media-card
+  > .quick-download-controls
+  .beast-trim
+  > :is(div:first-child, small, .beast-trim-track) {
+  display: none;
+}
+.beast-media-card > .quick-download-controls .beast-trim > div.mt-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.beast-media-card > .quick-download-controls .beast-trim label {
+  display: grid;
+  grid-template-columns: auto minmax(6.8em, 8em) minmax(35px, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.beast-media-card > .quick-download-controls .beast-trim label input {
+  margin: 0;
+}
+.beast-media-card > .quick-download-controls .beast-trim > div:last-child {
+  display: none;
+}
+.beast-media-card
+  > .quick-download-controls
+  .beast-trim
+  > div:last-child:has([role="alert"]) {
+  display: flex;
+}
+@media (max-width: 800px) {
+  .beast-media-card > .quick-download-controls .beast-trim label {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .beast-media-card
+    > .quick-download-controls
+    .beast-trim
+    label
+    input[type="range"] {
+    grid-column: 1 / -1;
+  }
+}
+.beast-media-card .beast-item-summary {
+  gap: 9px;
+}
+.beast-media-card .beast-preview-tile {
+  width: 60px;
+  height: 40px;
+}
+
+.beast-card-action,
+.beast-copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.beast-card-action:hover,
+.beast-copy-link:hover {
+  background: var(--muted);
+}
+.beast-card-action:disabled {
+  opacity: 0.45;
+}
+.beast-copy-link {
+  margin-left: 8px;
+  padding: 2px 5px;
+  vertical-align: middle;
+}
+
+/* Keep native Chromium media controls and the clip editor together. */
+.beast-preview-dialog {
+  width: min(1160px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  gap: 14px;
+}
+.beast-preview-dialog .beast-video-player {
+  min-width: 0;
+  background: #080d0b;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.beast-preview-dialog .beast-video-player video {
+  display: block;
+  height: clamp(220px, 43vh, 520px);
+  max-height: 48vh;
+  object-fit: contain;
+  background: #080d0b;
+}
+.beast-preview-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.beast-preview-tools button,
+.beast-preview-tools select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: var(--card);
+  font-size: 12px;
+}
+.beast-preview-tools button:hover {
+  background: var(--accent);
+}
+.beast-preview-tools button:disabled {
+  opacity: 0.45;
+}
+.beast-preview-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 12px;
+}
+.beast-preview-options .quick-download-controls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.beast-preview-options .beast-field {
+  min-height: 38px;
+}
+.beast-preview-options .beast-range {
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.beast-preview-options .beast-trim {
+  padding: 14px;
+}
+@media (max-width: 640px) {
+  .beast-preview-dialog {
+    padding: 16px;
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .beast-preview-options .quick-quality.has-dubbing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .beast-preview-tools label {
+    margin-left: 0;
+  }
+}
+
+.queue-encoding {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  position: relative;
+  margin-left: auto;
+  cursor: pointer;
+  font-weight: 600;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: Component and responsive overrides intentionally follow base styles in this cascade. */
+.queue-encoding input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.encoding-track {
+  width: 30px;
+  height: 17px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--muted-foreground);
+}
+.encoding-track::after {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 11px;
+  margin: 2px;
+  border-radius: 50%;
+  background: white;
+  transition: transform 0.16s;
+}
+.queue-encoding input:checked + .encoding-track {
+  background: var(--primary);
+}
+.queue-encoding input:checked + .encoding-track::after {
+  transform: translateX(13px);
+}
+.queue-encoding input:focus-visible + .encoding-track {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.queue-encoding + .queue-settings {
+  margin-left: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .encoding-track::after {
+    transition: none;
+  }
+}
+
+.beast-card-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.beast-card-tools .beast-card-action {
+  min-height: 28px;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+
+.quick-row-actions {
+  gap: 10px;
+  align-items: flex-end;
+}
+.clip-duration {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+}
+.clip-duration output {
+  display: grid;
+  align-items: center;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  background: var(--muted);
+  font:
+    600 12px / 1.2 ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 14ch;
+}
+@media (min-width: 801px) {
+  .beast-media-card > .quick-download-controls .beast-trim label {
+    grid-template-columns: auto calc(12ch + 22px) minmax(35px, 1fr);
+    font-family: inherit;
+  }
+  .beast-media-card > .quick-download-controls .beast-trim label .beast-field {
+    min-width: calc(12ch + 22px);
+  }
+}
+@media (max-width: 720px) {
+  .quick-download-controls:has(.clip-duration) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quick-download-controls:has(.clip-duration) .quick-row-actions {
+    justify-content: space-between;
+  }
+}
+
+/* The custom timeline owns seeking and thumbnails; native playback/volume controls remain. */
+.beast-video-player video::-webkit-media-controls-timeline,
+.beast-video-player video::-webkit-media-controls-fullscreen-button {
+  display: none;
+}
+.beast-seek-controls {
+  color: #fff;
+  background: #080d0b;
+  padding: 0 18px 12px;
+}
+.beast-seek-track {
+  position: relative;
+  height: 25px;
+  display: flex;
+  align-items: center;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: Component and responsive overrides intentionally follow base styles in this cascade. */
+.beast-seek-track input {
+  width: 100%;
+  margin: 0;
+  accent-color: #8bd1b0;
+  cursor: pointer;
+}
+.beast-hover-frame {
+  position: absolute;
+  bottom: 32px;
+  transform: translateX(-50%);
+  width: 176px;
+  background: #111b17;
+  border: 1px solid #8bd1b0;
+  border-radius: 9px;
+  padding: 4px;
+  box-shadow: 0 4px 20px #0009;
+  pointer-events: none;
+  text-align: center;
+  z-index: 5;
+}
+.beast-hover-frame span {
+  display: grid;
+  place-items: center;
+  min-height: 94px;
+  font-size: 12px;
+}
+.beast-hover-frame time {
+  display: block;
+  padding-top: 3px;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.beast-playback-settings {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.beast-playback-settings > time {
+  font-family: ui-monospace, monospace;
+  margin-right: auto;
+}
+.beast-playback-settings label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.beast-playback-settings select {
+  max-width: min(260px, 48vw);
+  padding: 5px;
+  background: #172a21;
+  color: #fff;
+  border: 1px solid #446252;
+  border-radius: 6px;
+}
+.beast-playback-settings button {
+  padding: 5px 9px;
+  border: 1px solid #446252;
+  border-radius: 6px;
+}
+.beast-preview-dialog .beast-video-player:fullscreen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: 0;
+}
+.beast-preview-dialog .beast-video-player:fullscreen > video {
+  height: calc(100vh - 80px);
+  max-height: none;
+}
+.beast-preview-dialog .beast-video-player .beast-hover-video {
+  display: block;
+  width: 166px;
+  height: 94px;
+  max-height: 94px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 5px;
+}
+.beast-hover-frame .beast-frame-status {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 166px;
+  height: 94px;
+  background: #111b17;
+}
+.beast-hover-frame .beast-cached-frame {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 166px;
+  height: 94px;
+  object-fit: contain;
+  background: #000;
+}
+
+.dark .beast-preview-dialog .beast-video-player,
+.dark .beast-preview-dialog .beast-video-player video,
+.dark .beast-seek-controls {
+  background: #050505;
+}
+.dark .beast-hover-frame,
+.dark .beast-hover-frame .beast-frame-status {
+  background: #171717;
+}
+.dark .beast-playback-settings select {
+  background: #202020;
+  border-color: #404040;
+}
+.dark .beast-playback-settings button {
+  border-color: #404040;
+}

@@ -1,7 +1,7 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { ModelManager } from '../src/model-manager.ts'
 import { log } from '@vidbee/logger/script'
+import { ModelManager } from '../src/model-manager.ts'
 
 const modelsDir =
   process.env.VIDBEE_TRANSCRIPTION_MODELS_DIR ??

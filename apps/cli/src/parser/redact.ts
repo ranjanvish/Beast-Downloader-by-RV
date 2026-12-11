@@ -62,38 +62,40 @@ export interface RedactSummary {
   redacted: boolean
 }
 
-export function redactArgs(
-  args: readonly string[]
-): { args: string[]; summary: RedactSummary } {
+export function redactArgs(args: readonly string[]): { args: string[]; summary: RedactSummary } {
   const out: string[] = []
   let redacted = false
 
   for (let i = 0; i < args.length; i++) {
     const tok = args[i]
-    if (tok === undefined) continue
+    if (tok === undefined) {
+      continue
+    }
 
     const eq = tok.indexOf('=')
     const head = eq === -1 ? tok : tok.slice(0, eq)
     const inline = eq === -1 ? null : tok.slice(eq + 1)
 
     if (VALUE_FLAGS_FULL.has(head)) {
-      if (inline !== null) {
-        out.push(`${head}=${REDACTED}`)
-        redacted = true
-      } else {
+      if (inline === null) {
         out.push(head)
         if (i + 1 < args.length) {
           out.push(REDACTED)
           redacted = true
           i += 1
         }
+      } else {
+        out.push(`${head}=${REDACTED}`)
+        redacted = true
       }
       continue
     }
 
     if (HEADER_FLAGS.has(head)) {
       const consumed = handleHeader(head, inline, args, i, out)
-      if (consumed.redacted) redacted = true
+      if (consumed.redacted) {
+        redacted = true
+      }
       i += consumed.skip
       continue
     }
@@ -101,7 +103,9 @@ export function redactArgs(
     // URL-shaped tokens — scrub query string
     if (looksLikeUrl(tok)) {
       const scrubbed = scrubUrl(tok)
-      if (scrubbed.changed) redacted = true
+      if (scrubbed.changed) {
+        redacted = true
+      }
       out.push(scrubbed.value)
       continue
     }
@@ -120,7 +124,7 @@ export function redactArgs(
  */
 export function redactText(text: string): string {
   let out = text
-  out = out.replace(/(authorization|cookie|x-auth-token|bearer)\s*:\s*[^\n\r]+/gi, (m, name) => {
+  out = out.replace(/(authorization|cookie|x-auth-token|bearer)\s*:\s*[^\n\r]+/gi, (_m, name) => {
     return `${name}: ${REDACTED}`
   })
   out = out.replace(/\bhttps?:\/\/[^\s'"]+/g, (url) => scrubUrl(url).value)
@@ -151,10 +155,11 @@ function handleHeader(
   }
   const colon = value.indexOf(':')
   if (colon === -1) {
-    if (inline !== null) out.push(`${head}=${value}`)
-    else {
+    if (inline === null) {
       out.push(head)
       out.push(value)
+    } else {
+      out.push(`${head}=${value}`)
     }
     return { skip, redacted: false }
   }
@@ -163,10 +168,11 @@ function handleHeader(
     ? `${value.slice(0, colon)}: ${REDACTED}`
     : value
   const changed = rendered !== value
-  if (inline !== null) out.push(`${head}=${rendered}`)
-  else {
+  if (inline === null) {
     out.push(head)
     out.push(rendered)
+  } else {
+    out.push(`${head}=${rendered}`)
   }
   return { skip, redacted: changed }
 }

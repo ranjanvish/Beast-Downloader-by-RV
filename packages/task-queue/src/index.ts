@@ -1,3 +1,4 @@
+// biome-ignore-all lint/performance/noBarrelFile: Stable public package entry point; consumers import this documented API.
 // Public surface of @vidbee/task-queue. Adapters import from here.
 
 export type {

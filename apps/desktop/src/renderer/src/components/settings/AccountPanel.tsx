@@ -615,7 +615,7 @@ export function AccountPanel() {
     if (!overview) {
       return
     }
-    await navigator.clipboard.writeText(overview.inviteUrl)
+    await ipcServices.app.copyLink(overview.inviteUrl)
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1500)
   }, [overview])

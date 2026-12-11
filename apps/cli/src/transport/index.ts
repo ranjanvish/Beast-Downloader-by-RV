@@ -11,9 +11,9 @@
  * `DESKTOP_NOT_READY` / `API_UNREACHABLE` error pointing at NEX-131.
  */
 
+import { type ErrorEnvelope, ExitCode, errorEnvelope } from '../envelope'
 import type { Flags } from '../parser'
 import type { ContractClient } from '../subcommands'
-import { ExitCode, errorEnvelope, type ErrorEnvelope } from '../envelope'
 
 export interface TransportSelection {
   kind: 'local' | 'desktop' | 'api'
@@ -22,8 +22,12 @@ export interface TransportSelection {
 }
 
 export function selectTransport(flags: Flags): TransportSelection {
-  if (flags.local || flags.target === 'local') return { kind: 'local' }
-  if (flags.api !== undefined || flags.target === 'api') return { kind: 'api' }
+  if (flags.local || flags.target === 'local') {
+    return { kind: 'local' }
+  }
+  if (flags.api !== undefined || flags.target === 'api') {
+    return { kind: 'api' }
+  }
   return { kind: 'desktop' }
 }
 
@@ -38,14 +42,18 @@ export function validateApiUrl(url: string): ErrorEnvelope | null {
   } catch {
     return errorEnvelope('API_UNREACHABLE', `invalid --vidbee-api URL: ${url}`)
   }
-  if (parsed.protocol === 'https:') return null
+  if (parsed.protocol === 'https:') {
+    return null
+  }
   if (parsed.protocol !== 'http:') {
     return errorEnvelope(
       'API_UNREACHABLE',
       `unsupported scheme for --vidbee-api: ${parsed.protocol}`
     )
   }
-  if (isLoopbackOrPrivateHost(parsed.hostname)) return null
+  if (isLoopbackOrPrivateHost(parsed.hostname)) {
+    return null
+  }
   return errorEnvelope(
     'API_UNREACHABLE',
     `plaintext HTTP --vidbee-api is only allowed for loopback / private hosts; got ${parsed.hostname}`,
@@ -55,22 +63,38 @@ export function validateApiUrl(url: string): ErrorEnvelope | null {
 
 export function isLoopbackOrPrivateHost(host: string): boolean {
   const lower = host.toLowerCase()
-  if (lower === 'localhost') return true
-  if (lower === '::1' || lower === '[::1]') return true
+  if (lower === 'localhost') {
+    return true
+  }
+  if (lower === '::1' || lower === '[::1]') {
+    return true
+  }
   // ipv4 octet form
   const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(lower)
   if (m) {
     const a = Number(m[1])
     const b = Number(m[2])
-    if (a === 127) return true
-    if (a === 10) return true
-    if (a === 192 && b === 168) return true
-    if (a === 172 && b >= 16 && b <= 31) return true
-    if (a === 169 && b === 254) return true
+    if (a === 127) {
+      return true
+    }
+    if (a === 10) {
+      return true
+    }
+    if (a === 192 && b === 168) {
+      return true
+    }
+    if (a === 172 && b >= 16 && b <= 31) {
+      return true
+    }
+    if (a === 169 && b === 254) {
+      return true
+    }
     return false
   }
   // *.local (mDNS) is treated as private
-  if (lower.endsWith('.local')) return true
+  if (lower.endsWith('.local')) {
+    return true
+  }
   return false
 }
 
@@ -79,9 +103,10 @@ export function isLoopbackOrPrivateHost(host: string): boolean {
  * for. The CLI shouldn't crash — it should print a coherent JSON envelope
  * and exit 3.
  */
-export function transportNotReady(
-  selection: TransportSelection
-): { envelope: ErrorEnvelope; exitCode: typeof ExitCode.HOST_UNREACHABLE } {
+export function transportNotReady(selection: TransportSelection): {
+  envelope: ErrorEnvelope
+  exitCode: typeof ExitCode.HOST_UNREACHABLE
+} {
   if (selection.kind === 'desktop') {
     return {
       envelope: errorEnvelope(

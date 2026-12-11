@@ -99,7 +99,10 @@ export class RetryScheduler {
       if (!top || top.nextRetryAt > now) {
         break
       }
-      const item = this.heap.pop()!
+      const item = this.heap.pop()
+      if (!item) {
+        break
+      }
       try {
         await this.onDue(item.taskId, now)
       } catch (err) {

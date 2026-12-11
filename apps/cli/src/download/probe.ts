@@ -15,7 +15,7 @@
 
 import { spawn } from 'node:child_process'
 
-import { errorEnvelope, type ErrorEnvelope } from '../envelope'
+import { type ErrorEnvelope, errorEnvelope } from '../envelope'
 
 export interface ProbeOptions {
   argv: readonly string[]
@@ -70,7 +70,9 @@ export async function runProbe(opts: ProbeOptions): Promise<ProbeResult> {
   const stderrTailBuf = createTailBuffer(stderrTail)
 
   handle.stdout.on('data', (chunk: Buffer) => {
-    if (stdoutOverflow) return
+    if (stdoutOverflow) {
+      return
+    }
     if (stdoutBytes + chunk.byteLength > stdoutMax) {
       stdoutOverflow = true
       handle.kill('SIGTERM')
@@ -86,18 +88,19 @@ export async function runProbe(opts: ProbeOptions): Promise<ProbeResult> {
   return new Promise<ProbeResult>((resolve) => {
     let settled = false
     handle.on('error', (err) => {
-      if (settled) return
+      if (settled) {
+        return
+      }
       settled = true
       resolve({
         kind: 'error',
-        envelope: errorEnvelope(
-          'NOT_IMPLEMENTED',
-          `yt-dlp spawn error: ${err.message}`
-        )
+        envelope: errorEnvelope('NOT_IMPLEMENTED', `yt-dlp spawn error: ${err.message}`)
       })
     })
     handle.on('close', (code) => {
-      if (settled) return
+      if (settled) {
+        return
+      }
       settled = true
       if (stdoutOverflow) {
         resolve({

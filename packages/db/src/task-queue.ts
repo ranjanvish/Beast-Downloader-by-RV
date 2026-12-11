@@ -6,12 +6,7 @@
  * `db.select().from(tasksTable)`) and the raw SQL migration (so the SQLite
  * persist adapter can run it on a fresh DB).
  */
-import {
-  index,
-  integer,
-  sqliteTable,
-  text
-} from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 export const tasksTable = sqliteTable(
   'tasks',
@@ -77,10 +72,7 @@ export const processJournalTable = sqliteTable(
     exitCode: integer('exit_code', { mode: 'number' }),
     signal: text('signal')
   },
-  (t) => [
-    index('idx_journal_task').on(t.taskId),
-    index('idx_journal_open').on(t.op)
-  ]
+  (t) => [index('idx_journal_task').on(t.taskId), index('idx_journal_open').on(t.op)]
 )
 
 export const schemaMetaTable = sqliteTable('schema_meta', {

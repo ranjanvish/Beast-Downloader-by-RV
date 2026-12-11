@@ -692,10 +692,15 @@ export function DownloadDialog({
     const audioTrack = videoInfo.formats.find(
       (f) => f.format_id === singleVideoState.selectedAudioFormat
     )
-    const resolvedFormat =
-      type === 'video' && selectedVideoFormat
-        ? beastVideoSelector(selectedVideoFormat, audioTrack)
-        : selectedFormat
+    let resolvedFormat = selectedFormat
+    try {
+      if (type === 'video' && selectedVideoFormat) {
+        resolvedFormat = beastVideoSelector(selectedVideoFormat, audioTrack, videoInfo.formats)
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('notifications.downloadFailed'))
+      return
+    }
 
     const options = {
       url: downloadTargetUrl,

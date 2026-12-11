@@ -209,3 +209,64 @@ test('the desktop image panel renders format choices and batch controls without 
     assert.ok(html.includes(label))
   }
 })
+
+test('simultaneous image and thumbnail saves queue without failing another job', async () => {
+  globalThis.imageFixtures = {
+    'https://images.example.com/concurrent.png': {
+      mime: 'image/png',
+      body: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0])
+    }
+  }
+  const results = await Promise.all(
+    Array.from({ length: 3 }, (_, i) =>
+      backend.saveImages({
+        images: [{ url: 'https://images.example.com/concurrent.png', title: `Concurrent ${i}` }],
+        output: 'original',
+        directory: scratch
+      })
+    )
+  )
+  for (const result of results) {
+    assert.equal(result.saved.length, 1)
+    assert.equal(result.failed.length, 0)
+  }
+})
+test('large originals exceed 20 MB while pages and explicit preview budgets remain bounded', async () => {
+  const body = Buffer.alloc(38_302_202)
+  Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(body)
+  globalThis.imageFixtures = {
+    'https://images.example.com/large.png': { body },
+    'https://images.example.com/page': { body, mime: 'text/html' }
+  }
+  const result = await backend.saveImages({
+    images: [{ url: 'https://images.example.com/large.png' }],
+    output: 'original',
+    directory: scratch
+  })
+  assert.equal(result.failed.length, 0)
+  assert.equal(fs.statSync(result.saved[0].path).size, body.length)
+  await assert.rejects(backend.readPublicImageResource('https://images.example.com/page'), /20 MB/)
+  await assert.rejects(
+    backend.readPublicImageResource(
+      'https://images.example.com/large.png',
+      undefined,
+      4 * 1024 * 1024
+    ),
+    /4 MB/
+  )
+})
+test('Commons preserves selectable thumbnail width and height without downloading original bytes', () => {
+  const page = parser.parseImagePage(
+    '<h1 id="firstHeading">File:Example.png</h1><div class="fullMedia"><a class="internal" href="https://upload.wikimedia.org/example.png">Original</a></div><div class="fullImageLink"><img src="https://thumb.wikimedia.org/960px-example.png" data-file-width="6000" data-file-height="4000"></div><div class="mw-filepage-resolutioninfo"><a href="https://thumb.wikimedia.org/330px-example.png">330 × 220 pixels</a><a href="https://thumb.wikimedia.org/1280px-example.png">1,280 × 853 pixels</a></div>',
+    'https://commons.wikimedia.org/wiki/File:Example.png'
+  )
+  assert.equal(page.images.length, 1)
+  assert.equal(page.images[0].width, 6000)
+  assert.deepEqual(
+    page.images[0].variants.map((v) => [v.width, v.height]),
+    [
+      [330, 220],
+      [1280, 853]
+    ]
+  )
+})

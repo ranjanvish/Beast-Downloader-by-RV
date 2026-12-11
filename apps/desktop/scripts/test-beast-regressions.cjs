@@ -22,6 +22,13 @@ const load = (source, name) => {
 const buffer = load('apps/desktop/src/main/lib/metadata-output-buffer.ts', 'buffer')
 const beast = load('apps/desktop/src/shared/beast-download.ts', 'beast')
 const classifier = load('packages/task-queue/src/classifier/index.ts', 'classifier')
+test('short Unicode error tails terminate and respect byte limits', () => {
+  for (const text of ['🎬', 'हिन्दी', 'é', 'abcdef']) {
+    for (const bytes of [0, 1, 2, 3, 4]) {
+      assert.ok(Buffer.byteLength(classifier.takeStderrTail(text, bytes)) <= bytes)
+    }
+  }
+})
 const tokens = load('apps/desktop/src/main/lib/extension-token.ts', 'tokens')
 test('metadata larger than 8 MiB stays valid and UTF-8 survives arbitrary chunks', () => {
   const source = Buffer.from(

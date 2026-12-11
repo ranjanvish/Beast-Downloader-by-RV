@@ -12,13 +12,13 @@ export interface TimeInterval {
 /** Turns shorter than this do not seed clusters; they inherit a neighbor. */
 export const MIN_CLUSTER_TURN_MS = 400
 /** Auto mode only: merge clusters shorter than this (pyannote glitches), not a % share. */
-export const MIN_CLUSTER_DURATION_MS = 2_000
+export const MIN_CLUSTER_DURATION_MS = 2000
 /** Max gap when merging a short cluster into its nearest neighbor. */
 export const MAX_MERGE_GAP_MS = 30_000
 /** Ignore VAD as a speech mask when it covers less than this share of the file. */
 export const MIN_VAD_COVERAGE = 0.2
 /** Fill timeline holes larger than this so ASR cannot stop after the first line. */
-export const MAX_UNCOVERED_GAP_MS = 2_000
+export const MAX_UNCOVERED_GAP_MS = 2000
 
 const durationOf = (turn: TimeInterval): number => Math.max(0, turn.endMs - turn.startMs)
 
@@ -100,14 +100,18 @@ export const refineSpeakerTurns = (
     return combined
   }
 
-  const keys = [...new Set(combined.map((turn) => turn.speakerKey))].filter((key) => key !== 'unknown')
+  const keys = [...new Set(combined.map((turn) => turn.speakerKey))].filter(
+    (key) => key !== 'unknown'
+  )
   for (const key of keys) {
     const mine = combined.filter((turn) => turn.speakerKey === key)
     const dur = mine.reduce((sum, turn) => sum + durationOf(turn), 0)
     if (dur >= MIN_CLUSTER_DURATION_MS) {
       continue
     }
-    const others = combined.filter((turn) => turn.speakerKey !== key && turn.speakerKey !== 'unknown')
+    const others = combined.filter(
+      (turn) => turn.speakerKey !== key && turn.speakerKey !== 'unknown'
+    )
     const neighbor = nearestSpeaker(mine, others)
     const nextKey = neighbor && neighbor.gap <= MAX_MERGE_GAP_MS ? neighbor.speakerKey : 'unknown'
     for (const turn of mine) {

@@ -4,7 +4,7 @@ export interface ImageSource {
   previewUrl?: string
   width?: number
   height?: number
-  variants: { url: string; width?: number }[]
+  variants: { url: string; width?: number; height?: number }[]
 }
 
 export interface ImageScan {

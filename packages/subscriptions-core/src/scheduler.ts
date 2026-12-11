@@ -16,10 +16,7 @@
  * concern (NEX-129), and feed parse errors are reported on the subscription
  * row (`status='failed'`, `lastError`) for the next periodic run to retry.
  */
-import {
-  DEFAULT_FEED_CHECK_INTERVAL_MS,
-  DEFAULT_REFRESH_DEDUPE_WINDOW_MS
-} from './types'
+import { DEFAULT_FEED_CHECK_INTERVAL_MS, DEFAULT_REFRESH_DEDUPE_WINDOW_MS } from './types'
 
 export interface FeedCheckSchedulerOptions {
   /**
@@ -72,10 +69,8 @@ export class FeedCheckScheduler {
       runOne: options.runOne,
       isLeader: options.isLeader,
       intervalMs: options.intervalMs ?? DEFAULT_FEED_CHECK_INTERVAL_MS,
-      refreshDedupeWindowMs:
-        options.refreshDedupeWindowMs ?? DEFAULT_REFRESH_DEDUPE_WINDOW_MS,
-      setTimeoutImpl:
-        options.setTimeoutImpl ?? ((cb, ms) => setTimeout(cb, ms)),
+      refreshDedupeWindowMs: options.refreshDedupeWindowMs ?? DEFAULT_REFRESH_DEDUPE_WINDOW_MS,
+      setTimeoutImpl: options.setTimeoutImpl ?? ((cb, ms) => setTimeout(cb, ms)),
       clearTimeoutImpl:
         options.clearTimeoutImpl ??
         ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>)),

@@ -79,7 +79,7 @@ export class DownloadProgressAggregator {
    * Apply one wrap progress event. Returns null when the event is junk
    * and the previous overall progress should be kept.
    */
-  apply(payload: YtDlpProgressPayload): TaskProgress | null {
+  apply(payload: YtDlpProgressPayload, isMediaTransfer = false): TaskProgress | null {
     const parsed = parseYtDlpProgressPayload(payload)
     if (parsed.percent == null) {
       return null
@@ -88,7 +88,7 @@ export class DownloadProgressAggregator {
     const total = parsed.bytesTotal
     const downloaded = parsed.bytesDownloaded
 
-    if (total != null && total <= SIDECAR_MAX_BYTES) {
+    if (!isMediaTransfer && total != null && total <= SIDECAR_MAX_BYTES) {
       if (total > this.maxTotal && this.maxTotal < LARGE_FILE_MIN_BYTES) {
         this.maxTotal = total
       }
@@ -118,6 +118,7 @@ export class DownloadProgressAggregator {
     }
 
     if (
+      !isMediaTransfer &&
       parsed.percent >= 0.99 &&
       (total == null || total < LARGE_FILE_MIN_BYTES) &&
       this.maxTotal < LARGE_FILE_MIN_BYTES
@@ -256,4 +257,25 @@ export function parseEtaMs(value: string | undefined): number | null {
     seconds = seconds * 60 + p
   }
   return seconds * 1000
+}
+
+/** FFmpeg reports elapsed output time for section downloads instead of byte percentages. */
+export function parseFfmpegProgress(line: string, duration: number): TaskProgress | null {
+  if (!Number.isFinite(duration) || duration <= 0 || !/^\s*(?:frame|size)=/.test(line)) {
+    return null
+  }
+  const time = /time=(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/.exec(line)
+  if (!time) {
+    return null
+  }
+  const elapsed = Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3])
+  const speed = Number(/speed=\s*([\d.]+)x/.exec(line)?.[1])
+  return {
+    percent: Math.min(0.99, Math.max(0, elapsed / duration)),
+    bytesDownloaded: null,
+    bytesTotal: null,
+    speedBps: null,
+    etaMs: speed > 0 ? Math.max(0, ((duration - elapsed) / speed) * 1000) : null,
+    ticks: 1
+  }
 }

@@ -41,11 +41,12 @@ export class ProcessRegistry {
   private readonly sleep: NonNullable<ProcessRegistryDeps['sleep']>
   private readonly killGracePeriodMs: number
 
-  constructor(private readonly deps: ProcessRegistryDeps) {
+  private readonly deps: ProcessRegistryDeps
+  constructor(deps: ProcessRegistryDeps) {
+    this.deps = deps
     this.clock = deps.clock ?? Date.now
     this.kill = deps.kill ?? ((pid, sig) => killProcessTree(pid, sig))
-    this.sleep =
-      deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
+    this.sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
     this.killGracePeriodMs = deps.killGracePeriodMs ?? 10_000
   }
 
@@ -86,7 +87,9 @@ export class ProcessRegistry {
   /** Cancel: SIGTERM → 10s → SIGKILL → journal `killed`. */
   async cancel(taskId: string, attemptId: string): Promise<void> {
     const handle = this.handles.get(this.key(taskId, attemptId))
-    if (!handle) return
+    if (!handle) {
+      return
+    }
     try {
       this.kill(handle.pid, 'SIGTERM')
     } catch {
@@ -136,13 +139,15 @@ export class ProcessRegistry {
         stillAlive &&
         (row.pidStartedAt == null ||
           startedAtNow == null ||
-          Math.abs((startedAtNow ?? 0) - (row.pidStartedAt ?? 0)) < 2_000)
+          Math.abs((startedAtNow ?? 0) - (row.pidStartedAt ?? 0)) < 2000)
       let killed = false
       if (sameProcess) {
         try {
           this.kill(row.pid, 'SIGTERM')
           await this.sleep(this.killGracePeriodMs)
-          if (isPidAlive(row.pid)) this.kill(row.pid, 'SIGKILL')
+          if (isPidAlive(row.pid)) {
+            this.kill(row.pid, 'SIGKILL')
+          }
           killed = true
         } catch {
           // already gone

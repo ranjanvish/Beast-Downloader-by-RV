@@ -1,7 +1,7 @@
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox'
-import { cn } from '../../lib/cn'
 import { CheckIcon } from 'lucide-react'
 import type * as React from 'react'
+import { cn } from '../../lib/cn'
 
 function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
@@ -22,4 +22,5 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
     </CheckboxPrimitive.Root>
   )
 }
+
 export { Checkbox }

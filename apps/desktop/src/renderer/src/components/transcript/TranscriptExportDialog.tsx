@@ -134,7 +134,7 @@ export function TranscriptExportDialog({
       return
     }
     try {
-      await navigator.clipboard.writeText(preview)
+      await ipcServices.app.copyText(preview)
       toast.success(t('transcript.export.copied'))
     } catch {
       toast.error(t('transcript.export.copyFailed'))

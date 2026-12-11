@@ -14,7 +14,7 @@
  * SSE stream available at `/automation/v1/events`.
  */
 
-import type { Task, AddTaskRequest } from '@vidbee/task-queue'
+import type { AddTaskRequest, Task } from '@vidbee/task-queue'
 import { TERMINAL_STATUSES } from '@vidbee/task-queue'
 
 import type { ContractClient } from '../subcommands'
@@ -35,7 +35,11 @@ export interface EnqueueOptions {
 export type EnqueueResult =
   | { kind: 'detached'; task: Task }
   | { kind: 'wait-success'; task: Task }
-  | { kind: 'wait-non-success'; task: Task; reason: 'failed' | 'cancelled' | 'retry-scheduled' | 'paused' | 'timeout' }
+  | {
+      kind: 'wait-non-success'
+      task: Task
+      reason: 'failed' | 'cancelled' | 'retry-scheduled' | 'paused' | 'timeout'
+    }
 
 const defaultDelay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
@@ -45,12 +49,14 @@ export async function enqueueDownload(opts: EnqueueOptions): Promise<EnqueueResu
   }
   const created = await opts.client.add(opts.request)
   let task: Task = created.task
-  if (!opts.wait) return { kind: 'detached', task }
+  if (!opts.wait) {
+    return { kind: 'detached', task }
+  }
 
   const clock = opts.clock ?? Date.now
   const delay = opts.delay ?? defaultDelay
   const fast = opts.pollFastMs ?? 200
-  const slow = opts.pollSlowMs ?? 1_000
+  const slow = opts.pollSlowMs ?? 1000
   const start = clock()
   const budget = opts.waitTimeoutMs ?? null
 

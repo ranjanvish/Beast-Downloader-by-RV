@@ -38,7 +38,10 @@ export class AutoTranscriptionCoordinator {
   private unsubscribe: (() => void) | null = null
   private readonly pending = new Set<string>()
 
-  constructor(private readonly opts: AutoTranscriptionCoordinatorOptions) {}
+  private readonly opts: AutoTranscriptionCoordinatorOptions
+  constructor(opts: AutoTranscriptionCoordinatorOptions) {
+    this.opts = opts
+  }
 
   start(): void {
     if (this.unsubscribe) {

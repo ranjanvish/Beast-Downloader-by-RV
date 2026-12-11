@@ -34,9 +34,7 @@ export const RESERVED_FLAGS: readonly ReservedFlag[] = [
   { name: '--vidbee-token', kind: 'value' }
 ]
 
-const RESERVED_BY_NAME = new Map<string, ReservedFlag>(
-  RESERVED_FLAGS.map((f) => [f.name, f])
-)
+const RESERVED_BY_NAME = new Map<string, ReservedFlag>(RESERVED_FLAGS.map((f) => [f.name, f]))
 
 export function findReservedFlag(name: string): ReservedFlag | undefined {
   return RESERVED_BY_NAME.get(name)

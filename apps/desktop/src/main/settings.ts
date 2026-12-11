@@ -23,7 +23,6 @@ const ElectronStore = require('electron-store')
 // Access the default export
 const Store = ElectronStore.default || ElectronStore
 
-const OLD_DEFAULT_DOWNLOAD_PATH = path.join(os.homedir(), 'Downloads')
 const ensureDirectoryExists = (dir: string) => {
   try {
     fs.mkdirSync(dir, { recursive: true })
@@ -203,7 +202,6 @@ class SettingsManager {
       const normalizedDownloadPath = resolveStartupDownloadPath({
         currentPath,
         defaultPath: DEFAULT_DOWNLOAD_PATH,
-        oldDefaultPath: OLD_DEFAULT_DOWNLOAD_PATH,
         portableMode: isPortableMode,
         portableRoot,
         previousPortableRoot

@@ -8,10 +8,11 @@
  * to perform the FSM transition through the `dispatch` callback. The Scheduler
  * only owns the dispatch ordering, slot bookkeeping and demote-on-shrink logic.
  */
+
+import { logCaughtError } from '@vidbee/logger'
 import type { Task, TaskPriority } from '../types'
 import { AsyncMutex } from '../util/async-mutex'
 import { MinHeap } from '../util/min-heap'
-import { logCaughtError } from '@vidbee/logger'
 
 interface ReadyEntry {
   taskId: string
@@ -48,8 +49,8 @@ export interface SchedulerOptions extends SchedulerCallbacks {
 }
 
 export class Scheduler {
-  private readyHeap = new MinHeap<ReadyEntry>((a, b) =>
-    a.priority !== b.priority ? a.priority - b.priority : a.seq - b.seq
+  private readonly readyHeap = new MinHeap<ReadyEntry>((a, b) =>
+    a.priority === b.priority ? a.seq - b.seq : a.priority - b.priority
   )
   /** taskId → 1 currently consuming a slot. */
   private readonly running = new Set<string>()
@@ -62,7 +63,9 @@ export class Scheduler {
   private maxConcurrency: number
   private defaultMaxPerGroup: number | null
 
-  constructor(private readonly opts: SchedulerOptions) {
+  private readonly opts: SchedulerOptions
+  constructor(opts: SchedulerOptions) {
+    this.opts = opts
     this.maxConcurrency = opts.maxConcurrency
     this.defaultMaxPerGroup = opts.defaultMaxPerGroup ?? null
   }
@@ -146,11 +149,15 @@ export class Scheduler {
    */
   async releaseSlot(taskId: string): Promise<void> {
     await this.mutex.runExclusive(() => {
-      if (!this.running.has(taskId)) return
+      if (!this.running.has(taskId)) {
+        return
+      }
       this.running.delete(taskId)
       const t = this.opts.getTask(taskId)
       const groupKey = t?.groupKey
-      if (groupKey) this.decGroup(groupKey)
+      if (groupKey) {
+        this.decGroup(groupKey)
+      }
     })
     await this.tryDispatch()
   }
@@ -164,11 +171,15 @@ export class Scheduler {
       this.maxConcurrency = n
       while (this.running.size > this.maxConcurrency) {
         const victim = this.pickDemoteVictim()
-        if (!victim) break
+        if (!victim) {
+          break
+        }
         toDemote.push(victim)
         this.running.delete(victim)
         const t = this.opts.getTask(victim)
-        if (t?.groupKey) this.decGroup(t.groupKey)
+        if (t?.groupKey) {
+          this.decGroup(t.groupKey)
+        }
       }
     })
     for (const id of toDemote) {
@@ -206,7 +217,9 @@ export class Scheduler {
     readonly perGroup: Record<string, number>
   } {
     const perGroup: Record<string, number> = {}
-    for (const [k, v] of this.perGroupRunning) perGroup[k] = v
+    for (const [k, v] of this.perGroupRunning) {
+      perGroup[k] = v
+    }
     return {
       running: this.running.size,
       queued: this.readyHeap.size(),
@@ -227,9 +240,13 @@ export class Scheduler {
     await this.mutex.runExclusive(() => {
       while (this.running.size < this.maxConcurrency && this.readyHeap.size() > 0) {
         const candidate = this.popEligible()
-        if (!candidate) break
+        if (!candidate) {
+          break
+        }
         const t = this.opts.getTask(candidate.taskId)
-        if (!t) continue
+        if (!t) {
+          continue
+        }
         this.running.add(candidate.taskId)
         this.incGroup(t.groupKey)
         toDispatch.push(candidate.taskId)
@@ -249,7 +266,9 @@ export class Scheduler {
         await this.mutex.runExclusive(() => {
           if (this.running.delete(id)) {
             const t = this.opts.getTask(id)
-            if (t?.groupKey) this.decGroup(t.groupKey)
+            if (t?.groupKey) {
+              this.decGroup(t.groupKey)
+            }
           }
         })
       }
@@ -264,7 +283,10 @@ export class Scheduler {
     const skipped: ReadyEntry[] = []
     let chosen: ReadyEntry | undefined
     while (this.readyHeap.size() > 0) {
-      const top = this.readyHeap.pop()!
+      const top = this.readyHeap.pop()
+      if (!top) {
+        break
+      }
       const task = this.opts.getTask(top.taskId)
       if (!task) {
         // Stale entry — task was cancelled while in heap. Drop it.
@@ -276,15 +298,19 @@ export class Scheduler {
       }
       skipped.push(top)
     }
-    for (const s of skipped) this.readyHeap.push(s)
+    for (const s of skipped) {
+      this.readyHeap.push(s)
+    }
     return chosen
   }
 
   private canRunInGroup(groupKey: string): boolean {
     const cap = this.perGroupCap.has(groupKey)
-      ? this.perGroupCap.get(groupKey)!
+      ? this.perGroupCap.get(groupKey)
       : this.defaultMaxPerGroup
-    if (cap == null) return true
+    if (cap == null) {
+      return true
+    }
     const n = this.perGroupRunning.get(groupKey) ?? 0
     return n < cap
   }
@@ -296,10 +322,12 @@ export class Scheduler {
      * the one with the highest priority number (= lowest priority).
      */
     let victim: string | null = null
-    let victimPri: number = -1
+    let victimPri = -1
     for (const id of this.running) {
       const t = this.opts.getTask(id)
-      if (!t) continue
+      if (!t) {
+        continue
+      }
       if (t.priority > victimPri) {
         victimPri = t.priority
         victim = id
@@ -314,7 +342,10 @@ export class Scheduler {
 
   private decGroup(groupKey: string): void {
     const cur = this.perGroupRunning.get(groupKey) ?? 0
-    if (cur <= 1) this.perGroupRunning.delete(groupKey)
-    else this.perGroupRunning.set(groupKey, cur - 1)
+    if (cur <= 1) {
+      this.perGroupRunning.delete(groupKey)
+    } else {
+      this.perGroupRunning.set(groupKey, cur - 1)
+    }
   }
 }

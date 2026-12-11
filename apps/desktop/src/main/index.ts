@@ -1,3 +1,4 @@
+import { execFile as registerNativeProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
@@ -14,6 +15,7 @@ import {
 import log from 'electron-log/main'
 import { autoUpdater } from 'electron-updater'
 import appIcon from '../../build/icon.png?asset'
+import { isSafeExternalUrl } from '../shared/external-url-policy'
 import { classifyDownloadError } from '../shared/telemetry/yt-dlp-error-classifier'
 import {
   buildAudioFormatPreference,
@@ -629,6 +631,12 @@ export function createWindow(): void {
     showMainWindowWhenReady()
   })
 
+  mainWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) =>
+    callback(false)
+  )
+  mainWindow.webContents.session.setPermissionCheckHandler(() => false)
+  mainWindow.webContents.on('will-attach-webview', (event) => event.preventDefault())
+
   mainWindow.webContents.on('will-navigate', (event, url) => {
     const current = mainWindow?.webContents.getURL().split('#')[0]
     if (url.split('#')[0] !== current) {
@@ -636,7 +644,11 @@ export function createWindow(): void {
     }
   })
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    if (isSafeExternalUrl(details.url)) {
+      void shell
+        .openExternal(details.url)
+        .catch((error: unknown) => log.warn('Could not open external link', error))
+    }
     return { action: 'deny' }
   })
 
@@ -1321,6 +1333,18 @@ app.whenReady().then(async () => {
     log.info('Desktop launched with --background; main window will stay hidden')
   }
 
+  if (process.platform === 'win32' && app.isPackaged) {
+    registerNativeProcess(
+      `${process.resourcesPath}/resources/node/node.exe`,
+      [`${process.resourcesPath}/beast-agent/beast-native.cjs`, '--register'],
+      { windowsHide: true },
+      (error) => {
+        if (error) {
+          log.warn('Browser launcher registration failed', error.message)
+        }
+      }
+    )
+  }
   applyAutoLaunchSetting(settingsManager.get('launchAtLogin'))
 
   initAutoUpdater()

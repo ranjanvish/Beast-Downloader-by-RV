@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 /**
  * YtDlpExecutor — host-neutral implementation of the @vidbee/task-queue
  * `Executor` interface. Owns yt-dlp spawn, progress parsing, postprocess
@@ -37,7 +38,11 @@ import {
   THUMBNAIL_EMBED_UNSUPPORTED_LOG,
   VIDBEE_OUTPUT_PATH_PREFIX
 } from './yt-dlp-args'
-import { DownloadProgressAggregator, type YtDlpProgressPayload } from './yt-dlp-progress'
+import {
+  DownloadProgressAggregator,
+  parseFfmpegProgress,
+  type YtDlpProgressPayload
+} from './yt-dlp-progress'
 import { resolveYtDlpWrapCtor } from './yt-dlp-wrap'
 
 interface YtDlpExecProcess {
@@ -69,6 +74,8 @@ const YTDlpWrapCtor = resolveYtDlpWrapCtor<YtDlpWrapConstructor>(YTDlpWrap)
  */
 export interface YtDlpTaskOptions {
   editorCompatible?: boolean
+  premiereEncoding?: boolean
+  mergeAsMp4?: boolean
   type?: 'video' | 'audio'
   format?: string
   audioFormat?: string
@@ -232,6 +239,10 @@ export class YtDlpExecutor implements Executor {
   run(ctx: ExecutorContext, events: ExecutorEvents): ExecutorRun {
     const stdoutTail = createTailBuffer(STDOUT_TAIL_BYTES)
     const stderrTail = createTailBuffer(STDERR_TAIL_BYTES)
+    let ffmpegProgressBuffer = ''
+    let ffmpegTicks = 0
+    let lastFfmpegPercent = 0
+    let clipProcessing = false
     let postprocessSeen = false
     const processingLines = { stdout: '', stderr: '' }
     let settled = false
@@ -245,6 +256,7 @@ export class YtDlpExecutor implements Executor {
     let formatIdSeen: string | undefined
     let filePathSeen: string | undefined
     let outputPathProbe = ''
+    let isMediaTransfer = ctx.input.kind === 'audio'
     let subtitleSignalProbe = ''
     let subtitleUnavailableSeen = false
     let mediaDurationMs: number | null = null
@@ -270,6 +282,15 @@ export class YtDlpExecutor implements Executor {
     /** Preserve complete path signals even after the persisted log tail rolls over. */
     const captureOutputPath = (text: string): void => {
       outputPathProbe = `${outputPathProbe}${text}`.slice(-OUTPUT_PATH_SCAN_BYTES)
+      const destination = [...outputPathProbe.matchAll(/\[download\] Destination: ([^\r\n]+)/g)]
+        .at(-1)?.[1]
+        ?.trim()
+      if (destination) {
+        isMediaTransfer =
+          /\.(?:mp4|mkv|webm|mov|flv|avi|m4a|mp3|wav|flac|ogg|opus|aac)(?:\.part)?$/i.test(
+            destination
+          )
+      }
       const filePath = extractSavedFilePath(outputPathProbe)
       if (filePath) {
         filePathSeen = filePath
@@ -309,9 +330,14 @@ export class YtDlpExecutor implements Executor {
 
     const mediaOptions = ctx.input.options
     const requestedContainer = mediaOptions?.containerFormat ?? 'mp4'
-    const stagedMp4 = !ctx.input.rawArgs?.length && !this.opts.buildArgs &&
+    const stagedMp4 =
+      !(ctx.input.rawArgs?.length || this.opts.buildArgs) &&
       (mediaOptions?.type ?? ctx.input.kind) === 'video' &&
-      (requestedContainer === 'mp4' || requestedContainer === 'auto' || mediaOptions?.editorCompatible === true)
+      (requestedContainer === 'mp4' ||
+        requestedContainer === 'auto' ||
+        mediaOptions?.editorCompatible === true)
+    // A user can download the same item at several qualities or in both modes.
+    const stagedOutput = stagedMp4 || typeof mediaOptions?.premiereEncoding === 'boolean'
     const jobKey = createHash('sha256').update(ctx.taskId).digest('hex').slice(0, 20)
     const stageName = `.beast-${jobKey}`
 
@@ -322,9 +348,12 @@ export class YtDlpExecutor implements Executor {
       let args: string[]
       try {
         args = this.buildArgsFor(ctx.input, settingsOverride)
-        if (stagedMp4) {
+        if (stagedOutput) {
           const index = args.indexOf('-o') + 1
           const template = args[index]
+          if (index === 0 || !template) {
+            throw new Error('Download output template is missing')
+          }
           args[index] = path.join(path.dirname(template), stageName, path.basename(template))
         }
       } catch (err) {
@@ -400,6 +429,36 @@ export class YtDlpExecutor implements Executor {
         captureOutputPath(text)
         captureSubtitleSignals(text)
         captureProcessing(text, 'stderr')
+        if (!(settled || cancelRequested || postprocessSeen)) {
+          const options = ctx.input.options as YtDlpTaskOptions | undefined
+          const seconds = (value: string | undefined, fallback: number): number => {
+            if (!value) {
+              return fallback
+            }
+            return value.split(':').reduce((total, part) => total * 60 + Number(part), 0)
+          }
+          const duration =
+            seconds(
+              options?.endTime,
+              mediaDurationMs == null ? Number(options?.duration || 0) : mediaDurationMs / 1000
+            ) - seconds(options?.startTime, 0)
+          const lines = (ffmpegProgressBuffer + text).split(/[\r\n]+/)
+          ffmpegProgressBuffer = (lines.pop() ?? '').slice(-4096)
+          for (const line of lines) {
+            const progress = parseFfmpegProgress(line, duration)
+            if (progress) {
+              clipProcessing = true
+              lastFfmpegPercent = Math.max(lastFfmpegPercent, progress.percent ?? 0)
+              events.onProgress({
+                taskId: ctx.taskId,
+                attemptId: ctx.attemptId,
+                progress: { ...progress, percent: lastFfmpegPercent, ticks: ++ffmpegTicks },
+                enteredProcessing: true
+              })
+            }
+          }
+        }
+
         events.onStd({
           taskId: ctx.taskId,
           attemptId: ctx.attemptId,
@@ -420,20 +479,35 @@ export class YtDlpExecutor implements Executor {
         const stderr = stderrTail.read()
         let filePath = filePathSeen ?? extractSavedFilePath(`${stdout}\n${stderr}`) ?? ''
         const options = ctx.input.options
-        const editingMp4 = options?.editorCompatible === true || ((options?.type ?? ctx.input.kind) === 'video' && (options?.containerFormat ?? 'mp4') === 'mp4' && !ctx.input.rawArgs?.length)
-        if ((editingMp4 || stagedMp4) && filePath) {
+        const editingMp4 =
+          options?.editorCompatible === true ||
+          ((options?.type ?? ctx.input.kind) === 'video' &&
+            (options?.containerFormat ?? 'mp4') === 'mp4' &&
+            !ctx.input.rawArgs?.length)
+        if ((editingMp4 || stagedOutput) && filePath) {
           events.onProcessing?.({ taskId: ctx.taskId, attemptId: ctx.attemptId })
           events.onStd({
             taskId: ctx.taskId,
             attemptId: ctx.attemptId,
             stream: 'stdout',
-            line: 'Preparing the final MP4.'
+            line:
+              stagedMp4 || editingMp4 ? 'Preparing the final MP4.' : 'Saving the downloaded file.'
           })
           try {
-            filePath = await createEditorVideo(filePath, ffmpegLocation, controller.signal, Number(options?.maxShortEdge) || undefined, options?.editorCompatible !== true)
-            if (stagedMp4) {
+            if (stagedMp4 || editingMp4) {
+              filePath = await createEditorVideo(
+                filePath,
+                ffmpegLocation,
+                controller.signal,
+                Number(options?.maxShortEdge) || undefined,
+                options?.editorCompatible !== true
+              )
+            }
+            if (stagedOutput) {
               const stage = path.dirname(filePath)
-              if (path.basename(stage) !== stageName) throw new Error('Unexpected download staging path.')
+              if (path.basename(stage) !== stageName) {
+                throw new Error('Unexpected download staging path.')
+              }
               const publish = async (name: string) => {
                 const source = path.join(stage, name)
                 const target = path.join(path.dirname(stage), `[${jobKey}] ${name}`)
@@ -579,10 +653,13 @@ export class YtDlpExecutor implements Executor {
         })
 
         target.on('progress', (payload: YtDlpProgressPayload) => {
-          if (target !== proc) {
+          if (target !== proc || settled || cancelRequested || clipProcessing) {
             return
           }
-          const progress = progressAggregator.apply(payload)
+          const progress = progressAggregator.apply(payload, isMediaTransfer)
+          if (progress && lastFfmpegPercent > 0) {
+            progress.percent = Math.max(lastFfmpegPercent, progress.percent ?? 0)
+          }
           if (!progress) {
             return
           }
@@ -724,10 +801,25 @@ export class YtDlpExecutor implements Executor {
         }
         cancelRequested = true
         const grace = timeout ?? this.opts.killGraceMs
+        // Stop children before aborting the parent, so Windows can still find the tree.
+        const pid = proc?.ytDlpProcess?.pid
+        if (process.platform === 'win32' && pid) {
+          await new Promise<void>((resolve) => {
+            execFile(
+              'taskkill',
+              ['/PID', String(pid), '/T', '/F'],
+              { windowsHide: true, timeout: 5000 },
+              () => resolve()
+            )
+          })
+        }
         try {
           controller.abort()
         } catch {
           /* noop */
+        }
+        if (settled) {
+          return
         }
         try {
           killProcessTree(proc?.ytDlpProcess?.pid, 'SIGTERM')
@@ -769,6 +861,15 @@ export class YtDlpExecutor implements Executor {
       cancelRequested = true
       if (launched) {
         await launched.cancel(timeout)
+      } else {
+        finishOnce({
+          taskId: ctx.taskId,
+          attemptId: ctx.attemptId,
+          result: { type: 'cancelled' },
+          closedAt: this.opts.clock(),
+          stdoutTail: '',
+          stderrTail: ''
+        })
       }
     }
     void this.opts.prepareSettings(ctx.input).then(
@@ -852,7 +953,8 @@ export class YtDlpExecutor implements Executor {
         endTime: opts.endTime,
         customDownloadPath: opts.customDownloadPath,
         customFilenameTemplate: opts.customFilenameTemplate,
-        containerFormat: opts.containerFormat
+        containerFormat: opts.containerFormat,
+        mergeAsMp4: opts.mergeAsMp4
       },
       this.opts.defaultDownloadDir,
       merged,

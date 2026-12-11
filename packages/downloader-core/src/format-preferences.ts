@@ -98,7 +98,9 @@ export const buildVideoFormatPreference = (settings: OneClickFormatSettings): st
     }
   }
 
-  if (maxHeight) combinations.push(`best[height<=${maxHeight}]`, `best[width<=${maxHeight}]`)
+  if (maxHeight) {
+    combinations.push(`best[height<=${maxHeight}]`, `best[width<=${maxHeight}]`)
+  }
   combinations.push('bestvideo+bestaudio')
   combinations.push('best')
 

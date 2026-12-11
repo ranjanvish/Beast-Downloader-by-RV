@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { dirname, join } from 'node:path'
 
-const VIDBEE_EXTENSION_ORIGIN = 'chrome-extension://benahkocbpfkjlejjgppahbeenkajjdb'
+export const beastExtensionId = 'benahkocbpfkjlejjgppahbeenkajjdb'
+const VIDBEE_EXTENSION_ORIGIN = `chrome-extension://${beastExtensionId}`
 
 const EXTENSION_ORIGIN =
   /^(chrome-extension:\/\/[a-p]{32}|moz-extension:\/\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/
@@ -26,6 +29,18 @@ export function configureDevelopmentExtensionOrigins(isPackaged: boolean, origin
  * @param value Candidate Origin header.
  */
 export function isExtensionOrigin(value: string): boolean {
+  if (/^moz-extension:\/\/[a-f0-9-]{36}$/.test(value)) {
+    try {
+      const origins: unknown = JSON.parse(
+        readFileSync(join(dirname(process.execPath), 'native-bridge/firefox-origins.json'), 'utf8')
+      )
+      if (Array.isArray(origins) && origins.includes(value)) {
+        return true
+      }
+    } catch {
+      /* The native bridge registers approved Firefox origins. */
+    }
+  }
   return value === VIDBEE_EXTENSION_ORIGIN || developmentOrigins.has(value)
 }
 

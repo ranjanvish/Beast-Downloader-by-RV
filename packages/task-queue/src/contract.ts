@@ -29,9 +29,7 @@ export const taskQueueContract = {
   pause: oc.input(PauseInputSchema).output(VoidOutputSchema),
   resume: oc.input(TaskIdInputSchema).output(VoidOutputSchema),
   retry: oc.input(RetryInputSchema).output(VoidOutputSchema),
-  setMaxConcurrency: oc
-    .input(SetMaxConcurrencyInputSchema)
-    .output(VoidOutputSchema),
+  setMaxConcurrency: oc.input(SetMaxConcurrencyInputSchema).output(VoidOutputSchema),
   setMaxPerGroup: oc.input(SetMaxPerGroupInputSchema).output(VoidOutputSchema),
   removeFromHistory: oc.input(TaskIdInputSchema).output(VoidOutputSchema),
   stats: oc.output(StatsOutputSchema)

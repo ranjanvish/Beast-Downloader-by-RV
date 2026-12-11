@@ -1,4 +1,4 @@
-import { initLogger, log as evlog } from 'evlog'
+import { log as evlog, initLogger } from 'evlog'
 
 /**
  * Initialize evlog for VidBee Node scripts.

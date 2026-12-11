@@ -1,8 +1,8 @@
 'use client'
 
 import * as TooltipPrimitive from '@radix-ui/react-tooltip'
-import { cn } from '../../lib/cn'
 import type * as React from 'react'
+import { cn } from '../../lib/cn'
 
 function TooltipProvider({
   delayDuration = 0,
@@ -53,4 +53,4 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger }

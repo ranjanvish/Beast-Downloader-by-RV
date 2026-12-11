@@ -14,11 +14,11 @@ export const DIARIZE_OVERLAP_MS = 20_000
 /** Require this much overlap before two local labels are treated as the same person. */
 export const MERGE_MIN_OVERLAP_MS = 800
 /** Concatenate at most this much audio when building a speaker-level embedding. */
-export const SPEAKER_EMBED_MAX_MS = 8_000
+export const SPEAKER_EMBED_MAX_MS = 8000
 /** Skip embedding extraction when a speaker has less than this much audio. */
 export const SPEAKER_EMBED_MIN_MS = 300
 /** Floor for duration-aware short-cluster folding. Far crumbs below this become unknown. */
-export const SHORT_CLUSTER_MS = 5_000
+export const SHORT_CLUSTER_MS = 5000
 /** Ceiling for duration-aware short-cluster folding (5% of long files would otherwise grow without bound). */
 export const SHORT_CLUSTER_MAX_MS = 60_000
 /** Fold candidates shorter than this fraction of total speech, after applying the floor/ceiling. */
@@ -126,7 +126,9 @@ export const pickSpeakerEmbedTurns = (
   if (mine.length === 0) {
     return []
   }
-  const others = turns.filter((turn) => turn.speakerKey !== speakerKey && turn.speakerKey !== 'unknown')
+  const others = turns.filter(
+    (turn) => turn.speakerKey !== speakerKey && turn.speakerKey !== 'unknown'
+  )
   const clean = mine.filter((turn) => !others.some((other) => turnsOverlap(turn, other)))
   const pool = [...(clean.length > 0 ? clean : mine)].sort((a, b) => durationOf(b) - durationOf(a))
   const picked: TimedTurn[] = []
@@ -188,8 +190,12 @@ export const mergeChunkTurns = (
   if (keptNext.length === 0) {
     return mergeAdjacentTurns(keptPrev)
   }
-  const prevOverlap = previous.filter((turn) => turn.endMs > overlapStartMs && turn.startMs < overlapEndMs)
-  const nextOverlap = next.filter((turn) => turn.endMs > overlapStartMs && turn.startMs < overlapEndMs)
+  const prevOverlap = previous.filter(
+    (turn) => turn.endMs > overlapStartMs && turn.startMs < overlapEndMs
+  )
+  const nextOverlap = next.filter(
+    (turn) => turn.endMs > overlapStartMs && turn.startMs < overlapEndMs
+  )
   const mapping = new Map<string, string>()
   let nextIndex = nextSpeakerIndex(keptPrev)
   const localKeys = [...new Set(keptNext.map((turn) => turn.speakerKey))]

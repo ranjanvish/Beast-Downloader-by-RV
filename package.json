@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@11.1.2",
   "scripts": {
-    "check": "pnpm --filter ./apps/desktop run check",
+    "check": "biome check . && pnpm --dir apps/desktop run check",
     "check:i18n": "pnpm --filter ./apps/desktop run check:i18n",
     "typecheck": "pnpm --filter ./apps/desktop run typecheck",
     "dev": "pnpm --filter ./apps/desktop run dev",

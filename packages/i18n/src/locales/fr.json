@@ -1811,7 +1811,30 @@
     "apply": "Appliquer à la sélection",
     "empty": "Ajoutez quelques liens ou un grand lot mixte. Vos choix et résultats sont enregistrés automatiquement.",
     "tagline": "Images, audio et vidéo. Une file. Vos réglages.",
-    "library": "Ancienne bibliothèque vidéo et audio"
+    "library": "Ancienne bibliothèque vidéo et audio",
+    "clipboardFetch": "Récupérer depuis le presse-papiers",
+    "pasteHint": "Ctrl+V pour coller et récupérer les liens",
+    "clipboardEmpty": "Le presse-papiers est vide. Copiez d’abord un lien multimédia.",
+    "clipboardDenied": "Accès au presse-papiers impossible. Collez avec Ctrl+V dans le champ des liens.",
+    "premiereEncoding": "Encodage Premiere",
+    "encodingHint": "Activé : vidéo H.264 MP4 et audio MP3. Désactivé : conserve l’encodage source.",
+    "queueSettings": "Paramètres de la file",
+    "concurrentHelp": "Nombre de téléchargements simultanés. Réduisez-le si la connexion ou l’ordinateur ralentit.",
+    "simultaneousDownloads": "Téléchargements simultanés",
+    "bulkShort": "Paramètres groupés",
+    "quickAudio": "Langue audio / doublage",
+    "noAudioSource": "Aucune piste audio indiquée",
+    "removeHint": "Retirer de la liste et arrêter le travail en cours. Les fichiers enregistrés sont conservés.",
+    "clearHint": "Retirer les lignes terminées et annulées. Les fichiers enregistrés sont conservés.",
+    "compact": {
+      "cancelSelected": "Arrêter la sélection"
+    },
+    "refresh": "Actualiser",
+    "refreshHint": "Récupérer les métadonnées, la durée et les formats disponibles à jour",
+    "relinkHint": "Arrêter le travail en cours et remettre le lien source dans le champ de saisie",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Copié",
+    "copyFailed": "Échec de la copie"
   },
   "workspace": {
     "trim": "Plage de découpe",
@@ -1846,5 +1869,22 @@
     "empty": "Aucun téléchargement dans cette catégorie pour le moment.",
     "previous": "Précédent",
     "next": "Suivant"
+  },
+  "previewEditor": {
+    "shortcuts": "Espace : lecture/pause · ←/→ : 5 secondes · Maj + ←/→ : 10 secondes · ↑/↓ : volume · M : couper le son",
+    "playSelection": "Lire la sélection",
+    "markStart": "Définir le début ici",
+    "markEnd": "Définir la fin ici",
+    "speed": "Vitesse",
+    "seek": "Position vidéo",
+    "quality": "Qualité de lecture",
+    "downloadOnly": "Téléchargement uniquement",
+    "fullscreen": "Plein écran",
+    "frameUnavailable": "Aperçu indisponible"
+  },
+  "mediaSizes": {
+    "checking": "Vérification de la taille…",
+    "unknownSource": "Le serveur n’a pas fourni la taille en octets",
+    "duringDownload": "Taille déterminée pendant le téléchargement"
   }
 }

@@ -23,10 +23,7 @@ interface SqliteStatement {
 interface SqliteDatabase {
   prepare(sql: string): SqliteStatement
   exec(sql: string): void
-  // biome-ignore lint/suspicious/noExplicitAny: match better-sqlite3 transaction()
-  transaction(fn: (...args: any[]) => unknown): ((...args: any[]) => unknown) & {
-    immediate: (...args: any[]) => unknown
-  }
+  transaction<T>(fn: () => T): (() => T) & { immediate: () => T }
 }
 
 export interface TranscriptStoreOptions {

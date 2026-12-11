@@ -1811,7 +1811,30 @@
     "apply": "Applica alla selezione",
     "empty": "Aggiungi pochi link o un grande lotto misto. Scelte e risultati vengono salvati automaticamente.",
     "tagline": "Immagini, audio e video. Una coda. Le tue impostazioni.",
-    "library": "Libreria video e audio precedente"
+    "library": "Libreria video e audio precedente",
+    "clipboardFetch": "Recupera dagli appunti",
+    "pasteHint": "Ctrl+V per incollare e recuperare i link",
+    "clipboardEmpty": "Gli appunti sono vuoti. Copia prima un link multimediale.",
+    "clipboardDenied": "Accesso agli appunti non riuscito. Incolla con Ctrl+V nel campo dei link.",
+    "premiereEncoding": "Codifica Premiere",
+    "encodingHint": "Attiva: video H.264 MP4 e audio MP3. Disattiva: mantiene la codifica originale.",
+    "queueSettings": "Impostazioni coda",
+    "concurrentHelp": "Numero di download simultanei. Riducilo se la connessione o il computer rallentano.",
+    "simultaneousDownloads": "Download simultanei",
+    "bulkShort": "Impostazioni collettive",
+    "quickAudio": "Lingua audio / doppiaggio",
+    "noAudioSource": "Nessuna traccia audio indicata",
+    "removeHint": "Rimuovi dall’elenco e interrompi il lavoro attivo. I file salvati restano sul disco.",
+    "clearHint": "Rimuovi le righe completate e annullate. I file salvati restano sul disco.",
+    "compact": {
+      "cancelSelected": "Interrompi selezionati"
+    },
+    "refresh": "Aggiorna",
+    "refreshHint": "Recupera metadati, durata e formati disponibili aggiornati",
+    "relinkHint": "Interrompi il lavoro attivo e riporta il link sorgente nel campo di inserimento",
+    "copyLink": "Copia link",
+    "linkCopied": "Copiato",
+    "copyFailed": "Copia non riuscita"
   },
   "workspace": {
     "trim": "Intervallo di taglio",
@@ -1846,5 +1869,22 @@
     "empty": "Nessun download in questa categoria.",
     "previous": "Precedente",
     "next": "Successivo"
+  },
+  "previewEditor": {
+    "shortcuts": "Spazio: riproduci/pausa · ←/→: 5 secondi · Maiusc + ←/→: 10 secondi · ↑/↓: volume · M: disattiva audio",
+    "playSelection": "Riproduci selezione",
+    "markStart": "Imposta inizio qui",
+    "markEnd": "Imposta fine qui",
+    "speed": "Velocità",
+    "seek": "Posizione video",
+    "quality": "Qualità di riproduzione",
+    "downloadOnly": "Solo download",
+    "fullscreen": "Schermo intero",
+    "frameUnavailable": "Anteprima non disponibile"
+  },
+  "mediaSizes": {
+    "checking": "Verifica della dimensione…",
+    "unknownSource": "Il server non ha fornito la dimensione in byte",
+    "duringDownload": "Dimensione determinata durante il download"
   }
 }

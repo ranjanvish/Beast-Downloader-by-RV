@@ -56,7 +56,7 @@ function ResizableHandle({
     >
       {autoHide ? (
         <div
-          className="pointer-events-none z-10 h-12 w-1.5 rounded-full bg-neutral-400 opacity-0 shadow-sm transition-[opacity,height,width,background-color] duration-200 group-hover:h-14 group-hover:w-2 group-hover:bg-neutral-500 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[separator=active]:h-14 group-data-[separator=active]:w-2 group-data-[separator=active]:bg-neutral-600 group-data-[separator=active]:opacity-100 group-data-[separator=focus]:opacity-100 dark:bg-neutral-300 dark:group-hover:bg-neutral-200 dark:group-data-[separator=active]:bg-white"
+          className="pointer-events-none z-10 h-12 w-1.5 rounded-full bg-neutral-400 opacity-0 shadow-sm transition-[opacity,height,width,background-color] duration-200 group-hover:h-14 group-hover:w-2 group-hover:bg-neutral-500 group-hover:opacity-100 group-focus-visible:opacity-100 group-data-[separator=active]:h-14 group-data-[separator=active]:w-2 group-data-[separator=active]:bg-neutral-600 group-data-[separator=active]:opacity-100 group-data-[separator=focus]:opacity-100 dark:bg-neutral-300 dark:group-data-[separator=active]:bg-white dark:group-hover:bg-neutral-200"
           data-slot="resize-thumb"
         />
       ) : withHandle ? (

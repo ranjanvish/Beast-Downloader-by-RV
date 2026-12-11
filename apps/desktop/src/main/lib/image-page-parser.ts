@@ -88,7 +88,10 @@ export function parseImagePage(html: string, pageUrl: string): ImageScan {
       if (url !== image.url && !image.variants.some((v) => v.url === url)) {
         const width =
           Number((link.textContent || '').replace(/,/g, '').match(/\d+/)?.[0]) || undefined
-        image.variants.push({ url, width })
+        const height =
+          Number((link.textContent || '').replace(/,/g, '').match(/\d+\s*[×x]\s*(\d+)/)?.[1]) ||
+          undefined
+        image.variants.push({ url, width, height })
       }
     }
     return { pageUrl, images: [image] }

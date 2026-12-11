@@ -1,3 +1,6 @@
+import path from 'node:path'
+import { ffmpegManager } from './ffmpeg-manager'
+import { runKernelCommand } from './ytdlp-kernel-command'
 /**
  * Desktop yt-dlp metadata client (NEX-131 A段).
  *
@@ -44,6 +47,7 @@ const inflateEstimatedSizes = (info: VideoInfo): VideoInfo => {
   // Generic direct-file extractors put the single format at the top level.
   if (!Array.isArray(info.formats)) {
     const direct = info as VideoInfo & Partial<VideoInfo['formats'][number]>
+    const audioOnly = /^(mp3|m4a|aac|wav|flac|oga|opus|aif|aiff)$/i.test(direct.ext || '')
     info.formats =
       direct.url && direct.ext
         ? [
@@ -51,8 +55,14 @@ const inflateEstimatedSizes = (info: VideoInfo): VideoInfo => {
               ...direct,
               format_id: direct.format_id || '0',
               ext: direct.ext,
-              vcodec: direct.vcodec || (direct.video_ext === 'none' ? 'none' : 'unknown'),
-              acodec: direct.acodec || (direct.audio_ext === 'none' ? 'none' : 'unknown')
+              vcodec: audioOnly
+                ? 'none'
+                : direct.vcodec || (direct.video_ext === 'none' ? 'none' : 'unknown'),
+              acodec: audioOnly
+                ? direct.acodec && direct.acodec !== 'none'
+                  ? direct.acodec
+                  : 'unknown'
+                : direct.acodec || (direct.audio_ext === 'none' ? 'none' : 'unknown')
             }
           ]
         : []
@@ -155,11 +165,12 @@ export const fetchVideoInfo = async (url: string, signal?: AbortSignal): Promise
     }
   }
   const args = buildVideoInfoArgs(url, settings)
-  return retryCloudflare((impersonate) =>
+  const info = await retryCloudflare((impersonate) =>
     retryTransientYtDlpNetworkError(() =>
       execVideoInfo(url, impersonationArgs(args, impersonate), signal)
     )
   )
+  return recoverInstagramDuration(info, signal)
 }
 
 export const fetchVideoInfoWithCommand = async (url: string): Promise<VideoInfoCommandResult> => {
@@ -178,7 +189,7 @@ export const fetchVideoInfoWithCommand = async (url: string): Promise<VideoInfoC
         execVideoInfo(url, impersonationArgs(args, impersonate))
       )
     )
-    return { info, ytDlpCommand }
+    return { info: await recoverInstagramDuration(info), ytDlpCommand }
   } catch (error) {
     return {
       ytDlpCommand,
@@ -304,4 +315,64 @@ export const fetchPlaylistInfo = async (
       execPlaylistInfo(url, impersonationArgs(args, impersonate), signal)
     )
   )
+}
+
+async function recoverInstagramDuration(info: VideoInfo, signal?: AbortSignal): Promise<VideoInfo> {
+  if (typeof info.duration === 'number' && Number.isFinite(info.duration) && info.duration > 0) {
+    return info
+  }
+  const candidate = info.formats?.find((f) => {
+    try {
+      const u = new URL(f.url || '')
+      return (
+        u.protocol === 'https:' &&
+        /\.(cdninstagram\.com|fbcdn\.net)$/.test(u.hostname) &&
+        f.vcodec !== 'none'
+      )
+    } catch {
+      return false
+    }
+  })
+  if (!candidate?.url) {
+    return info
+  }
+  try {
+    const ffmpeg = await ffmpegManager.ensureInitialized()
+    const executable = path.join(
+      path.dirname(ffmpeg),
+      process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe'
+    )
+    const result = await runKernelCommand(
+      executable,
+      [
+        '-v',
+        'error',
+        '-protocol_whitelist',
+        'https,tls,tcp',
+        '-rw_timeout',
+        '8000000',
+        '-probesize',
+        '1000000',
+        '-analyzeduration',
+        '2000000',
+        '-show_entries',
+        'format=duration:stream=duration',
+        '-of',
+        'json',
+        candidate.url
+      ],
+      { signal, timeoutMs: 12_000 }
+    )
+    const data = JSON.parse(result.stdout)
+    const duration = Number(
+      data.format?.duration ||
+        data.streams?.find((s: { duration?: string }) => Number(s.duration) > 0)?.duration
+    )
+    if (Number.isFinite(duration) && duration > 0) {
+      info.duration = duration
+    }
+  } catch {
+    /* Keep manual range entry available when the source cannot be probed. */
+  }
+  return inflateEstimatedSizes(info)
 }

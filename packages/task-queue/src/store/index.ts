@@ -42,7 +42,7 @@ export class TaskStore {
     }
     this.byId.set(task.id, task)
     this.bucket(this.byGroup, task.groupKey).add(task.id)
-    this.byStatus.get(task.status)!.add(task.id)
+    this.bucket(this.byStatus, task.status).add(task.id)
   }
 
   /**
@@ -147,7 +147,7 @@ export class TaskStore {
     const limit = opts?.limit ?? 100
     const slice = all.slice(startIdx, startIdx + limit)
     const nextCursor =
-      startIdx + slice.length < all.length && slice.length > 0 ? slice[slice.length - 1]!.id : null
+      startIdx + slice.length < all.length && slice.length > 0 ? (slice.at(-1)?.id ?? null) : null
     return { tasks: slice, nextCursor }
   }
 

@@ -1,0 +1,39 @@
+.beast-download-meter {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+.beast-download-meter-label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.beast-download-meter-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.beast-download-meter-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 240ms ease-out;
+}
+.beast-download-meter[data-moving="true"] .beast-download-meter-track > span {
+  animation: beast-transfer-pending 1.4s ease-in-out infinite alternate;
+}
+@keyframes beast-transfer-pending {
+  to {
+    transform: translateX(257%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beast-download-meter-track > span {
+    animation: none !important;
+    transition: none;
+  }
+}

@@ -57,8 +57,9 @@ test('playlist container selection is passed through for each video entry', () =
   for (const container of ['mp4', 'mkv', 'webm'] as const) {
     const selected = resolvePlaylistContainerFormat('video', container, 'auto')
     const args = videoArgs(selected, true)
-    assert.equal(flagValue(args, '--merge-output-format'), container)
-    assert.equal(flagValue(args, '--remux-video'), container)
+    // MP4 is finalized by the executor after a codec-safe intermediate merge.
+    assert.equal(flagValue(args, '--merge-output-format'), container === 'mp4' ? 'mkv' : container)
+    assert.equal(flagValue(args, '--remux-video'), container === 'mp4' ? undefined : container)
   }
 
   const original = resolvePlaylistContainerFormat('video', 'original', 'mp4')

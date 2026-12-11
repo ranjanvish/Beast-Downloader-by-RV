@@ -1,4 +1,5 @@
 import type { Resource } from 'i18next'
+import { type LanguageCode, supportedLanguageCodes } from './languages'
 import ar from './locales/ar.json'
 import de from './locales/de.json'
 import en from './locales/en.json'
@@ -11,9 +12,8 @@ import ko from './locales/ko.json'
 import pt from './locales/pt.json'
 import ru from './locales/ru.json'
 import tr from './locales/tr.json'
-import zhTw from './locales/zh-TW.json'
 import zh from './locales/zh.json'
-import { type LanguageCode, supportedLanguageCodes } from './languages'
+import zhTw from './locales/zh-TW.json'
 
 export type TranslationDictionary = typeof en
 

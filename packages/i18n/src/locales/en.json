@@ -1811,7 +1811,30 @@
     "apply": "Apply to selected",
     "empty": "Add a few links or a large mixed batch. Your choices and results are saved automatically.",
     "tagline": "Images, audio and video. One queue. Your settings.",
-    "library": "Previous video & audio library"
+    "library": "Previous video & audio library",
+    "clipboardFetch": "Clipboard to Fetch",
+    "pasteHint": "Ctrl+V to paste and fetch links",
+    "clipboardEmpty": "Clipboard is empty. Copy a media link first.",
+    "clipboardDenied": "Clipboard access failed. Paste with Ctrl+V in the link box.",
+    "premiereEncoding": "Premiere encoding",
+    "encodingHint": "On saves video as H.264 MP4 and audio as MP3. Off keeps the source encoding.",
+    "queueSettings": "Queue settings",
+    "concurrentHelp": "How many downloads can run at once. Lower this if your connection or computer feels busy.",
+    "simultaneousDownloads": "Simultaneous downloads",
+    "bulkShort": "Bulk settings",
+    "quickAudio": "Audio language / dubbing",
+    "noAudioSource": "No advertised audio track",
+    "removeHint": "Remove from list. Active work stops; saved files stay on disk.",
+    "clearHint": "Remove completed and cancelled rows. Saved files stay on disk.",
+    "compact": {
+      "cancelSelected": "Stop selected"
+    },
+    "refresh": "Refresh",
+    "refreshHint": "Fetch fresh metadata, duration and available formats for this item",
+    "relinkHint": "Stop active work and put this source link back in the paste box",
+    "copyLink": "Copy link",
+    "linkCopied": "Copied",
+    "copyFailed": "Copy failed"
   },
   "workspace": {
     "trim": "Trim range",
@@ -1846,5 +1869,22 @@
     "empty": "No downloads in this category yet.",
     "previous": "Previous",
     "next": "Next"
+  },
+  "previewEditor": {
+    "shortcuts": "Space: play/pause · ←/→: 5 seconds · Shift + ←/→: 10 seconds · ↑/↓: volume · M: mute",
+    "playSelection": "Play selected range",
+    "markStart": "Set start here",
+    "markEnd": "Set end here",
+    "speed": "Speed",
+    "seek": "Seek video",
+    "quality": "Playback quality",
+    "downloadOnly": "Download only",
+    "fullscreen": "Fullscreen",
+    "frameUnavailable": "Frame preview unavailable"
+  },
+  "mediaSizes": {
+    "checking": "Checking size…",
+    "unknownSource": "Server did not provide byte size",
+    "duringDownload": "Size determined during download"
   }
 }

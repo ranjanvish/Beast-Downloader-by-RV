@@ -32,6 +32,8 @@ export class AsyncMutex {
     }
     this.locked = false
     const next = this.waiters.shift()
-    if (next) next()
+    if (next) {
+      next()
+    }
   }
 }

@@ -1015,12 +1015,12 @@ export function TranscriptCaptionsPane({
    *
    * @param segmentIds Lines the user asked to drop.
    */
-  const requestDeleteCaptions = (segmentIds: string[]): void => {
+  const requestDeleteCaptions = useCallback((segmentIds: string[]): void => {
     if (segmentIds.length === 0) {
       return
     }
     setPendingDeleteIds(segmentIds)
-  }
+  }, [])
 
   /**
    * Confirm the pending caption delete.
@@ -1061,7 +1061,7 @@ export function TranscriptCaptionsPane({
       return
     }
     try {
-      await navigator.clipboard.writeText(formatCaptionQuoteText(quoteBlocks))
+      await ipcServices.app.copyText(formatCaptionQuoteText(quoteBlocks))
       toast.success(t('transcript.promptCopied'))
     } catch {
       toast.error(t('transcript.copyFailed'))

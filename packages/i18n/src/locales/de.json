@@ -1811,7 +1811,30 @@
     "apply": "Auf Auswahl anwenden",
     "empty": "Wenige Links oder große gemischte Stapel hinzufügen. Auswahl und Ergebnisse werden automatisch gespeichert.",
     "tagline": "Bilder, Audio und Video. Eine Warteschlange. Ihre Einstellungen.",
-    "library": "Bisherige Video- und Audiobibliothek"
+    "library": "Bisherige Video- und Audiobibliothek",
+    "clipboardFetch": "Aus Zwischenablage abrufen",
+    "pasteHint": "Strg+V zum Einfügen und Abrufen von Links",
+    "clipboardEmpty": "Die Zwischenablage ist leer. Kopiere zuerst einen Medienlink.",
+    "clipboardDenied": "Zugriff auf die Zwischenablage fehlgeschlagen. Füge den Link mit Strg+V ein.",
+    "premiereEncoding": "Premiere-Kodierung",
+    "encodingHint": "Ein: Video als H.264 MP4 und Audio als MP3 speichern. Aus: Quellkodierung beibehalten.",
+    "queueSettings": "Warteschlangeneinstellungen",
+    "concurrentHelp": "Anzahl gleichzeitiger Downloads. Bei langsamer Verbindung oder hoher Rechnerlast verringern.",
+    "simultaneousDownloads": "Gleichzeitige Downloads",
+    "bulkShort": "Sammeleinstellungen",
+    "quickAudio": "Audiosprache / Synchronfassung",
+    "noAudioSource": "Keine Audiospur angegeben",
+    "removeHint": "Aus der Liste entfernen und laufende Arbeit stoppen. Gespeicherte Dateien bleiben erhalten.",
+    "clearHint": "Abgeschlossene und abgebrochene Einträge entfernen. Gespeicherte Dateien bleiben erhalten.",
+    "compact": {
+      "cancelSelected": "Ausgewählte stoppen"
+    },
+    "refresh": "Aktualisieren",
+    "refreshHint": "Aktuelle Metadaten, Dauer und verfügbare Formate für diesen Eintrag abrufen",
+    "relinkHint": "Laufende Arbeit stoppen und den Quelllink wieder ins Eingabefeld setzen",
+    "copyLink": "Link kopieren",
+    "linkCopied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen"
   },
   "workspace": {
     "trim": "Schnittbereich",
@@ -1846,5 +1869,22 @@
     "empty": "Noch keine Downloads in dieser Kategorie.",
     "previous": "Zurück",
     "next": "Weiter"
+  },
+  "previewEditor": {
+    "shortcuts": "Leertaste: Wiedergabe/Pause · ←/→: 5 Sekunden · Umschalt + ←/→: 10 Sekunden · ↑/↓: Lautstärke · M: stumm",
+    "playSelection": "Auswahl abspielen",
+    "markStart": "Start hier setzen",
+    "markEnd": "Ende hier setzen",
+    "speed": "Geschwindigkeit",
+    "seek": "Videoposition",
+    "quality": "Wiedergabequalität",
+    "downloadOnly": "Nur Download",
+    "fullscreen": "Vollbild",
+    "frameUnavailable": "Bildvorschau nicht verfügbar"
+  },
+  "mediaSizes": {
+    "checking": "Größe wird geprüft…",
+    "unknownSource": "Der Server hat keine Byte-Größe angegeben",
+    "duringDownload": "Größe wird beim Herunterladen ermittelt"
   }
 }

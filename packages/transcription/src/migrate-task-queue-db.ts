@@ -47,8 +47,11 @@ export function mergeLegacyTaskQueueDb(input: {
       return result
     }
     const before = Number(
-      (input.target.prepare('SELECT COUNT(*) AS n FROM tasks').get() as { n: number | bigint } | undefined)
-        ?.n ?? 0
+      (
+        input.target.prepare('SELECT COUNT(*) AS n FROM tasks').get() as
+          | { n: number | bigint }
+          | undefined
+      )?.n ?? 0
     )
     input.target.exec(`ATTACH DATABASE '${escaped}' AS legacy_tq`)
     try {
@@ -63,13 +66,19 @@ export function mergeLegacyTaskQueueDb(input: {
       input.target.exec('DETACH DATABASE legacy_tq')
     }
     const after = Number(
-      (input.target.prepare('SELECT COUNT(*) AS n FROM tasks').get() as { n: number | bigint } | undefined)
-        ?.n ?? 0
+      (
+        input.target.prepare('SELECT COUNT(*) AS n FROM tasks').get() as
+          | { n: number | bigint }
+          | undefined
+      )?.n ?? 0
     )
     result.tasksCopied = Math.max(0, after - before)
     result.attemptsCopied = Number(
-      (input.target.prepare('SELECT COUNT(*) AS n FROM attempts').get() as { n: number | bigint } | undefined)
-        ?.n ?? 0
+      (
+        input.target.prepare('SELECT COUNT(*) AS n FROM attempts').get() as
+          | { n: number | bigint }
+          | undefined
+      )?.n ?? 0
     )
     result.journalCopied = Number(
       (

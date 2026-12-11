@@ -66,10 +66,18 @@ export function isProbeArgv(argv: readonly string[]): boolean {
 export function findProbeFlag(argv: readonly string[]): string | null {
   for (const tok of argv) {
     const head = headOf(tok)
-    if (EXACT_FLAGS.has(head)) return head
-    if (EXACT_GETTERS.has(head)) return head
-    if (META_FLAGS.has(head)) return head
-    if (head === '--print') return head
+    if (EXACT_FLAGS.has(head)) {
+      return head
+    }
+    if (EXACT_GETTERS.has(head)) {
+      return head
+    }
+    if (META_FLAGS.has(head)) {
+      return head
+    }
+    if (head === '--print') {
+      return head
+    }
   }
   return null
 }

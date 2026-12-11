@@ -16,10 +16,7 @@ export const isSpeakerCount = (value: unknown): value is SpeakerCount => {
     return true
   }
   return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= MAX_SPEAKER_COUNT
+    typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_SPEAKER_COUNT
   )
 }
 

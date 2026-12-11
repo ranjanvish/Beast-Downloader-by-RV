@@ -1811,7 +1811,30 @@
     "apply": "套用至所選項目",
     "empty": "可新增少量連結或大型混合批次。選擇與結果會自動儲存。",
     "tagline": "圖片、音訊和影片。一個佇列，自由設定。",
-    "library": "先前的影片與音訊資料庫"
+    "library": "先前的影片與音訊資料庫",
+    "clipboardFetch": "從剪貼簿擷取",
+    "pasteHint": "按 Ctrl+V 貼上並擷取連結",
+    "clipboardEmpty": "剪貼簿是空的。請先複製媒體連結。",
+    "clipboardDenied": "無法存取剪貼簿。請在連結欄按 Ctrl+V 貼上。",
+    "premiereEncoding": "Premiere 編碼",
+    "encodingHint": "開啟時將影片儲存為 H.264 MP4、音訊儲存為 MP3。關閉時保留來源編碼。",
+    "queueSettings": "佇列設定",
+    "concurrentHelp": "同時執行的下載數量。連線或電腦變慢時請調低。",
+    "simultaneousDownloads": "同時下載數量",
+    "bulkShort": "批次設定",
+    "quickAudio": "音訊語言 / 配音",
+    "noAudioSource": "未提供音軌資訊",
+    "removeHint": "從清單移除並停止進行中的工作。已儲存的檔案會保留。",
+    "clearHint": "移除已完成及已取消的項目。已儲存的檔案會保留。",
+    "compact": {
+      "cancelSelected": "停止選取項目"
+    },
+    "refresh": "重新整理",
+    "refreshHint": "取得此項目的最新中繼資料、長度及可用格式",
+    "relinkHint": "停止進行中的工作，並將來源連結放回輸入欄",
+    "copyLink": "複製連結",
+    "linkCopied": "已複製",
+    "copyFailed": "複製失敗"
   },
   "workspace": {
     "trim": "裁剪範圍",
@@ -1846,5 +1869,22 @@
     "empty": "此分類尚無下載。",
     "previous": "上一頁",
     "next": "下一頁"
+  },
+  "previewEditor": {
+    "shortcuts": "空白鍵：播放/暫停 · ←/→：5秒 · Shift + ←/→：10秒 · ↑/↓：音量 · M：靜音",
+    "playSelection": "播放所選片段",
+    "markStart": "將此處設為起點",
+    "markEnd": "將此處設為終點",
+    "speed": "速度",
+    "seek": "影片播放位置",
+    "quality": "播放畫質",
+    "downloadOnly": "僅供下載",
+    "fullscreen": "全螢幕",
+    "frameUnavailable": "無法預覽影格"
+  },
+  "mediaSizes": {
+    "checking": "正在檢查大小…",
+    "unknownSource": "伺服器未提供位元組大小",
+    "duringDownload": "下載時確定大小"
   }
 }
